@@ -6,6 +6,7 @@ Read the [GitHub workflow](outputs/Sukilo-GitHub-workflow.md) and [current phase
 - Keep work focused on the current phase. The lead integrates shared files and owns Git operations. Assign separate paths to workers. Report actual tests and gaps.
 - Keep temporary checks under `work/` and real data outside Git. Review staged files by name before committing. Do not alter unrelated changes.
 - Follow the owner's publishing instructions. A repository link alone does not authorize a push, issue, public comment, PR, merge or release.
+- Use Conventional Commits for Git history. Write a separate PR title with bracketed areas and a plain-language outcome, such as `[Frontend] [Logic] Rapid OK taps add only one item`. Use the [PR template](.github/pull_request_template.md) and the area list in the workflow guide. Keep the squash commit subject in Conventional Commit format.
 
 ## Code Review Rules
 
@@ -17,4 +18,4 @@ Review the changed code and its callers. For each concrete regression, identify 
 - **Stored records.** Preserve original names, prices, dates and quantities after product changes, restarts, migrations and recovery. Flag destructive fallbacks or imports that can overwrite valid data without validation.
 - **Privacy and build.** Check changes for sensitive logs, real sales data, signing material, unnecessary permissions and broken clean builds. Verify changes remain usable offline and at narrow widths with large text.
 
-Report actionable findings on the PR. Leave merge and release decisions to the owner.
+Report actionable findings locally. Post to GitHub only when authorized. Leave merge and release decisions to the owner.

@@ -4,6 +4,46 @@
 
 [Implementation plan](Sukilo-plan.md) · [Screen design](Sukilo-UI-direction.md) · [Repository on GitHub](https://github.com/DaeSaster/Sukilo)
 
+## PR titles and labels
+
+Write **`[Area] What changed`** in the PR title field. Lead with the part of Sukilo that changed, then describe the result in plain language. A reader should understand the outcome from the PR list alone.
+
+| Where it appears | Example for the same change |
+| --- | --- |
+| Branch | `fix/sell-double-confirm` |
+| Git commit | `fix(sell): prevent duplicate items on rapid confirmation` |
+| Pull request | **[Frontend] [Logic] Rapid OK taps add only one item** |
+| GitHub labels | `area: frontend` and `area: logic` |
+
+Use one area for a focused change. When a change crosses areas, put the primary area first and give each additional area its own brackets. Use the spelling below. Include routine test and guide updates in the description. Use `[Tests]` and `[Docs]` when those updates are a main purpose of the PR.
+
+| Example PR title | When to use it | Automatic label |
+| --- | --- | --- |
+| `[Frontend] Cashiers can remove items before checkout` | Compose screens, navigation, touch targets and design | `area: frontend` |
+| `[Logic] A ₱100 budget stays at ₱100 after rounding the weight` | Offline calculations, order state and payment rules | `area: logic` |
+| `[Database] Old receipts keep the original price after a product edit` | Room, local storage, migrations and recovery | `area: database` |
+| `[Backend] The API rejects duplicate uploads` | Reserved for a future server or API. Sukilo currently works offline. | `area: backend` |
+| `[Build] The Android debug app launches on the emulator` | Android setup, Gradle, dependencies and packaging | `area: build` |
+| `[CI] Pull requests get labels from their titles` | GitHub Actions and repository automation | `area: ci` |
+| `[Tests] Checkout tests cover insufficient cash` | Test coverage, fixtures and test infrastructure | `area: tests` |
+| `[Docs] The setup guide explains how to run the emulator` | Guides, planning and project documentation | `area: docs` |
+
+### How labeling works
+
+The eight [repository labels](https://github.com/DaeSaster/Sukilo/labels) are ready. Publish the [PR areas workflow](../.github/workflows/pr-areas.yml) and [title checker](../tools/pr_areas.py) together on `main` with the first authorized push. The [PR template](../.github/pull_request_template.md) supplies the description. Enter the title separately, replacing any suggested commit subject.
+
+- For same-repository PRs into `main`, GitHub Actions checks the title on open, edit, reopen, branch update and when marked ready. It reads the current title and runs the checker from the base branch. Fork and Dependabot PRs are skipped.
+- A valid rename adds the matching labels and removes obsolete labels from the eight above. Manual labels such as `bug`, `accessibility` and `enhancement` stay in place. Keep release tags such as `v0.1.0` for approved builds.
+- Missing, unknown or repeated areas, an empty summary or a conventional commit prefix fail the title check. Correct the PR title to retry. The prior labels remain until the title is valid. A failing check only blocks a merge if it is required by repository settings.
+- The label job uses the built-in GitHub token with read access to contents and write access to pull requests. It has no merge step. The separate repository checks run read-only. No Codex Connector setup is needed for either workflow.
+
+Preview a title and run the rule tests locally without contacting GitHub.
+
+```powershell
+python tools/pr_areas.py --title "[Frontend] [Logic] Rapid OK taps add only one item"
+python -B -m unittest discover -s tools -p "test_*.py"
+```
+
 ## What lives where
 
 | Location | Purpose |
@@ -63,6 +103,7 @@ git diff --cached --stat
 git diff --cached
 git diff --cached --check
 python tools/check_repository.py
+python -B -m unittest discover -s tools -p "test_*.py"
 git commit -m "fix(sell): prevent duplicate items on rapid confirmation"
 git status --short --branch
 ```
@@ -80,14 +121,27 @@ Use the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) p
 
 ### 5. Push and open a pull request
 
-When authorized, push the current topic branch with `git push -u origin HEAD`. Later commits to the same branch need only `git push`. Open a PR into `main` using the repository template. Use a draft for unfinished changes and mark it ready after tests pass. Keep the title suitable for a squash commit.
+When authorized, push the current topic branch with `git push -u origin HEAD`. Later commits to the same branch need only `git push`. Open a PR into `main` using the [title rules](#pr-titles-and-labels) and repository template. Use a draft for unfinished changes and mark it ready after tests pass.
 
-- **Why** — describe the user problem. Link the real issue, for example `Closes #12` only if merging should close that issue.
-- **What changed** — describe the behavior, decisions and scope.
-- **Evidence** — include commands, outcomes, Android API, before and after screenshots for UI work, and skipped checks with reasons.
-- **Risk** — mention order totals, saved receipts or migration consequences and a recovery plan.
+For the double-tap example, the PR description could read as follows. Fill in verification only after running the checks.
+
+> **What changed**
+> A second tap on OK during confirmation leaves one line in the order. Selecting the same item again still adds a separate line.
+>
+> **Why**
+> An accidental double tap could charge the customer twice.
+>
+> **Verification**
+> Pending. Select Liver → ½ kg and tap OK twice quickly. Expect one ₱60 line. Select Liver → ½ kg again and confirm. Expect two lines totaling ₱120. Record the actual result, device, API and test command here.
+>
+> **Risks and recovery**
+> Check that a deliberate second selection still works. Revert the confirmation change if it drops valid items.
+
+Link a real issue with `Closes #12` only when merging should close that issue. Add before and after screenshots for UI work. Explain skipped checks and complete the checklist honestly.
 
 ### 6. Comment and revise
+
+For solo development, inspect the diff and run local checks. Use a separate local reviewer agent during a development session for substantive changes. Record the findings and fixes. The GitHub checks verify the repository and title rules automatically after publication. Automated AI review through the Codex Connector is deferred.
 
 Use a line comment for one change and a PR summary for overall review. State the observed behavior, its consequence and the proposed test. A useful comment reads “With ₱150 cash on a ₱160 order I can still complete the sale. Please disable payment and assert ₱10 still due.” Label optional improvements as suggestions.
 
@@ -95,7 +149,7 @@ Reply on the same thread with the correction, commit and test result. If disagre
 
 ### 7. Merge and recover
 
-As a solo developer, review the Files changed tab yourself. Do not require a second person's approval while there is no second reviewer. After the owner authorizes merging, use [squash merge](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests) for one descriptive main-branch commit per PR. Verify the merged result before retiring the branch. Sync local main with a fast-forward pull.
+As a solo developer, review the Files changed tab yourself. Do not require a second person's approval while there is no second reviewer. After the owner authorizes merging, use [squash merge](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests) for one descriptive main-branch commit per PR. Edit the squash commit subject to follow Conventional Commits, for example `fix(sell): prevent duplicate items on rapid confirmation`. Keep the bracketed title on the PR. Verify the merged result before retiring the branch. Sync local main with a fast-forward pull.
 
 If main moves during review, fetch it, merge `origin/main` into the topic branch, resolve conflicts deliberately and rerun checks. Stop if a conflict changes a business rule or could lose work. For a regression already on main, use a new branch and `git revert <merged-commit>`, test it and review the revert in another PR. A migration rollback needs a data-safe plan. Reverting code alone cannot restore lost records.
 

@@ -1,10 +1,22 @@
-## What changed and why
+<!--
+Title field above: [Area] What changed
+Example: [Frontend] [Logic] Rapid OK taps add only one item
+Areas: Frontend, Logic, Database, Backend, Build, CI, Tests, Docs.
+Include each relevant area once. The title drives the area labels.
+-->
 
-<!-- One outcome, the affected screen, and the reason. Link the issue if there is one. -->
+## What changed
 
-## How I checked it
+<!-- Describe the result for the cashier or developer. Include the previous behavior when useful. -->
 
-<!-- Commands, results, device or API, and any checks that are still pending. For UI work, use sample data only. -->
+## Why
+
+<!-- What problem did this solve? Link a related issue if one exists. -->
+
+## Verification
+
+<!-- Give a reproducible example, expected and actual results, test commands and skipped checks.
+For UI work, include the device or API and a screenshot with sample data. -->
 
 ## Risks and recovery
 
