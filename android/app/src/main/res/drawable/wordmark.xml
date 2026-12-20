@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Lettering outlined from design/fonts/shrikhand.woff2 (SIL OFL 1.1). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="300dp"
-    android:height="90dp"
+    android:width="200dp"
+    android:height="60dp"
     android:viewportWidth="1200"
     android:viewportHeight="360">
     <path android:fillColor="#246244" android:strokeColor="#246244" android:strokeWidth="6.4" android:strokeLineCap="round" android:strokeLineJoin="round"
