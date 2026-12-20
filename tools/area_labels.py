@@ -1,4 +1,4 @@
-"""Check a Sukilo PR title locally or sync its area labels from GitHub Actions."""
+"""Preview or sync area labels for a Sukilo issue or pull request."""
 import argparse
 import json
 import os
@@ -36,12 +36,13 @@ def api(path, *args):
     return subprocess.check_output(["gh", "api", path, *args], encoding="utf-8")
 
 
-def sync_labels(repo, number):
-    # An earlier event may still be queued after a rename. Read the live PR.
+def sync_labels(repo, number, *, issue=False):
+    # An earlier event may still be queued after a rename. Read the live title.
     root = f"repos/{repo}"
-    pr = json.loads(api(f"{root}/pulls/{number}"))
-    wanted = title_labels(pr["title"])
-    current = {item["name"].lower() for item in pr["labels"]}
+    resource = "issues" if issue else "pulls"
+    record = json.loads(api(f"{root}/{resource}/{number}"))
+    wanted = title_labels(record["title"])
+    current = {item["name"].lower() for item in record["labels"]}
     endpoint = f"{root}/issues/{number}/labels"
     missing = wanted - current
     if missing:
@@ -56,13 +57,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--title", help="Preview the labels without contacting GitHub")
-    mode.add_argument("--sync", type=int, metavar="PR", help="Update a PR in GITHUB_REPOSITORY")
+    mode.add_argument("--pr", type=int, help="Sync a PR in GITHUB_REPOSITORY")
+    mode.add_argument("--issue", type=int, help="Sync an issue in GITHUB_REPOSITORY")
     args = parser.parse_args()
     try:
         if args.title is not None:
             labels = title_labels(args.title)
         else:
-            labels = sync_labels(os.environ["GITHUB_REPOSITORY"], args.sync)
+            labels = sync_labels(os.environ["GITHUB_REPOSITORY"], args.issue or args.pr,
+                                 issue=args.issue is not None)
     except ValueError as error:
         parser.error(f"{error} Example: {EXAMPLE}")
     print(", ".join(sorted(labels)))

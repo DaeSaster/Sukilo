@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import call, patch
 
-from pr_areas import LABELS, sync_labels, title_labels
+from area_labels import LABELS, sync_labels, title_labels
 
 
 class TitleTests(unittest.TestCase):
@@ -25,8 +25,20 @@ class TitleTests(unittest.TestCase):
                 title_labels(title)
 
 
-@patch("pr_areas.api")
+@patch("area_labels.api")
 class SyncTests(unittest.TestCase):
+    def test_issue_keeps_type_and_replaces_only_managed_area(self, api):
+        api.return_value = json.dumps({
+            "title": "[Build] Launch the first debug APK",
+            "labels": [{"name": "task"}, {"name": "area: ci"}],
+        })
+        sync_labels("owner/repo", 1, issue=True)
+        self.assertEqual(api.call_args_list, [
+            call("repos/owner/repo/issues/1"),
+            call("repos/owner/repo/issues/1/labels", "--method", "POST", "-f", "labels[]=area: build"),
+            call("repos/owner/repo/issues/1/labels/area%3A%20ci", "--method", "DELETE"),
+        ])
+
     def test_open_adds_both_areas_together(self, api):
         api.return_value = json.dumps({"title": "[CI] [Docs] PRs get area labels", "labels": []})
         sync_labels("owner/repo", 7)

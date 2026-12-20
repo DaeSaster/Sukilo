@@ -4,9 +4,40 @@
 
 [Implementation plan](Sukilo-plan.md) · [Screen design](Sukilo-UI-direction.md) · [Repository on GitHub](https://github.com/DaeSaster/Sukilo)
 
+## From issue to pull request
+
+Start with the [Phase 1 milestone](https://github.com/DaeSaster/Sukilo/milestone/1). It groups four open tasks for the Android foundation. The [issue list](https://github.com/DaeSaster/Sukilo/issues) is the source of truth for progress. Keep one implementation task active at a time when working solo.
+
+| Work item | Area | Dependency |
+| --- | --- | --- |
+| [#1 Launch the first debug app](https://github.com/DaeSaster/Sukilo/issues/1) | Build | Start here |
+| [#2 Validate peso amounts and weights](https://github.com/DaeSaster/Sukilo/issues/2) | Logic, Tests | Needs #1 |
+| [#3 Define draft and receipt storage](https://github.com/DaeSaster/Sukilo/issues/3) | Database | Independent design work |
+| [#4 Run Android checks on PRs](https://github.com/DaeSaster/Sukilo/issues/4) | CI, Build | Needs #1 |
+
+### Choose a template
+
+| Template | Type label | What a reviewer needs |
+| --- | --- | --- |
+| [Engineering task](../.github/ISSUE_TEMPLATE/task.md) | `task` | A deliverable, prerequisites, work steps and a reproducible check |
+| [Cashier feature](../.github/ISSUE_TEMPLATE/feature.md) | `enhancement` | The cashier's goal, a sample order and observable results |
+| [Bug report](../.github/ISSUE_TEMPLATE/bug.md) | `bug` | Reproduction steps, expected and actual behavior, and a regression check |
+
+Use a milestone for **when**, a type label for **what kind of work**, and one or more area labels for **where**. The template supplies the type. The [issue workflow](../.github/workflows/issue-areas.yml) reads the title on open, edit and reopen. When creating issues through the CLI or API without a template, set the type explicitly. Keep sensitive details and live customer records out of every issue.
+
+Write the **objective** as one concrete outcome. **Tasks** are the steps to get there. **Acceptance criteria** describe what must be true when the work is finished. **Verification** explains how to prove it. Tick a task when it is complete and an acceptance box when there is evidence. Keep unresolved criteria visible.
+
+### Example lifecycle for issue #1
+
+1. Start from [the build issue](https://github.com/DaeSaster/Sukilo/issues/1). After the initial publication, branch from `main` as `build/1-android-foundation`.
+2. Commit focused changes such as `build(android): configure the Gradle wrapper`. Run the checks in the issue.
+3. Use a result-oriented PR title such as `[Build] Sukilo launches on the Android emulator`. Include build results and a sample screenshot.
+4. In **Linked issue**, write `Refs #1` for partial progress. When the PR satisfies all criteria, use `Closes #1` in the PR description. Repeat the keyword for each fully resolved issue. Keep closing keywords out of intermediate commits.
+5. Review the evidence and diff. Once authorized, merge into the default branch, `main`. [GitHub closes the linked issue on merge](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue). Check that the issue closed and the milestone reflects it. A completed checklist alone leaves the issue open.
+
 ## PR titles and labels
 
-Write **`[Area] What changed`** in the PR title field. Lead with the part of Sukilo that changed, then describe the result in plain language. A reader should understand the outcome from the PR list alone.
+Use the same bracketed areas for issues and PRs. An issue names the goal or symptom, such as `[Logic] Prevent duplicate charges on rapid taps`. Write **`[Area] What changed`** in the PR title field. Lead with the part of Sukilo that changed, then describe the result in plain language.
 
 | Where it appears | Example for the same change |
 | --- | --- |
@@ -30,17 +61,17 @@ Use one area for a focused change. When a change crosses areas, put the primary 
 
 ### How labeling works
 
-The eight [repository labels](https://github.com/DaeSaster/Sukilo/labels) are ready. Publish the [PR areas workflow](../.github/workflows/pr-areas.yml) and [title checker](../tools/pr_areas.py) together on `main` with the first authorized push. The [PR template](../.github/pull_request_template.md) supplies the description. Enter the title separately, replacing any suggested commit subject.
+The eight [area labels](https://github.com/DaeSaster/Sukilo/labels) and three work types are ready. The first authorized push to `main` publishes the templates, [PR workflow](../.github/workflows/pr-areas.yml), [issue workflow](../.github/workflows/issue-areas.yml) and [shared title checker](../tools/area_labels.py). The [PR template](../.github/pull_request_template.md) supplies the description. Enter the title separately, replacing any suggested commit subject.
 
 - For same-repository PRs into `main`, GitHub Actions checks the title on open, edit, reopen, branch update and when marked ready. It reads the current title and runs the checker from the base branch. Fork and Dependabot PRs are skipped.
 - A valid rename adds the matching labels and removes obsolete labels from the eight above. Manual labels such as `bug`, `accessibility` and `enhancement` stay in place. Keep release tags such as `v0.1.0` for approved builds.
 - Missing, unknown or repeated areas, an empty summary or a conventional commit prefix fail the title check. Correct the PR title to retry. The prior labels remain until the title is valid. A failing check only blocks a merge if it is required by repository settings.
-- The label job uses the built-in GitHub token with read access to contents and write access to pull requests. It has no merge step. The separate repository checks run read-only. No Codex Connector setup is needed for either workflow.
+- The labeling jobs use the built-in GitHub token with read access to contents. The PR job requests write access to pull requests and the issue job requests write access to issues. Neither merges nor closes work. The separate repository checks run read-only. No Codex Connector setup is needed.
 
 Preview a title and run the rule tests locally without contacting GitHub.
 
 ```powershell
-python tools/pr_areas.py --title "[Frontend] [Logic] Rapid OK taps add only one item"
+python tools/area_labels.py --title "[Frontend] [Logic] Rapid OK taps add only one item"
 python -B -m unittest discover -s tools -p "test_*.py"
 ```
 
@@ -52,7 +83,7 @@ python -B -m unittest discover -s tools -p "test_*.py"
 | `android/` | Future Android Studio project, its Gradle wrapper, source, resources and tests |
 | `design/` and `outputs/` | Design source, font licenses, shareable mock-ups and current decisions |
 | `work/` | Local captures, tool downloads and scratch experiments. Excluded from Git |
-| `.github/` | [Bug](../.github/ISSUE_TEMPLATE/bug.md) and [feature](../.github/ISSUE_TEMPLATE/feature.md) templates, [PR checklist](../.github/pull_request_template.md) and [repository checks](../.github/workflows/repository.yml) |
+| `.github/` | [Issue templates](../.github/ISSUE_TEMPLATE/), [PR checklist](../.github/pull_request_template.md), label workflows and [repository checks](../.github/workflows/repository.yml) |
 
 ## First publication
 

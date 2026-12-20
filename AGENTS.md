@@ -6,6 +6,7 @@ Read the [GitHub workflow](outputs/Sukilo-GitHub-workflow.md) and [current phase
 - Keep work focused on the current phase. The lead integrates shared files and owns Git operations. Assign separate paths to workers. Report actual tests and gaps.
 - Keep temporary checks under `work/` and real data outside Git. Review staged files by name before committing. Do not alter unrelated changes.
 - Follow the owner's publishing instructions. A repository link alone does not authorize a push, issue, public comment, PR, merge or release.
+- Check existing issues before starting a feature. Use the milestone, type label, bracketed area and acceptance criteria. Include `Refs #N` for partial work or `Closes #N` for a complete fix in the PR body. Keep issues open until the criteria are met and the change reaches main.
 - Use Conventional Commits for Git history. Write a separate PR title with bracketed areas and a plain-language outcome, such as `[Frontend] [Logic] Rapid OK taps add only one item`. Use the [PR template](.github/pull_request_template.md) and the area list in the workflow guide. Keep the squash commit subject in Conventional Commit format.
 
 ## Code Review Rules

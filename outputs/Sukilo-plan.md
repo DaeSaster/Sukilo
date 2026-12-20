@@ -10,6 +10,8 @@ Sukilo is an offline point of sale for one cashier on one Android phone. The cas
 
 The local Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and the first publication.
 
+Track Phase 1 in the [Android foundation milestone](https://github.com/DaeSaster/Sukilo/milestone/1). Start with [#1, the first debug build](https://github.com/DaeSaster/Sukilo/issues/1). The [issue workflow](Sukilo-GitHub-workflow.md#from-issue-to-pull-request) explains dependencies and how to link each PR to its acceptance criteria.
+
 [Open the four-screen design](./Sukilo-four-screens.png)
 
 ## 1. What the cashier gets
