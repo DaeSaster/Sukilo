@@ -1,6 +1,6 @@
 # Sukilo
 
-An offline point of sale for a meat stall. One cashier, one Android phone. The four-screen flow is approved. Development starts with environment checks, then a native Kotlin and Compose project.
+An offline point of sale for a meat stall. One cashier, one Android phone. The four-screen flow is approved. Phase 0 passed on the `Sukilo_API_37` Android 17 emulator. The next milestone is the first Kotlin and Compose debug build.
 
 [Open the interactive mock-up](outputs/Sukilo-preview.html) · [See all four screens](outputs/Sukilo-four-screens.png) · [Design notes](outputs/Sukilo-UI-direction.md) · [Implementation plan](outputs/Sukilo-plan.md) · [GitHub workflow](outputs/Sukilo-GitHub-workflow.md)
 

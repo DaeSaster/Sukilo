@@ -1,12 +1,12 @@
 # Sukilo | Android implementation plan
 
-**Project reference · 20 December 2026 · Phase 0 environment verification**
+**Project reference · 20 December 2026 · Phase 0 verified on an emulator**
 
 Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
 
 **Recommended build:** Kotlin, Jetpack Compose, Room and SQLite in Android Studio. Keep Flutter with Dart available if the course requires it. The product rules and test cases below work with either stack. Only one app will be built.
 
-**Current checkpoint** · The four-screen flow is approved. The name is **Sukilo**. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) use **OK** to confirm an item. Phase 0 checks the local environment and device. Phase 1 creates the first Android debug app.
+**Current checkpoint** · The four-screen flow is approved. The name is **Sukilo**. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) use **OK** to confirm an item. Phase 0 passed on the local Android emulator. Phase 1 creates the first Android debug app. The owner's phone has not been tested.
 
 The local Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and the first publication.
 
@@ -63,7 +63,7 @@ At the initial inspection on 20 December 2026, the workspace contained the plan,
 | Java | Studio's bundled JBR and javac both reported 25.0.2 | Use this JDK for Gradle and the terminal. Set source and bytecode targets separately. |
 | SDK | Android 17 platform 37.0 revision 2, Build Tools 36.0.0, Platform Tools 37.0.1 | Studio already points at the SDK. Checked android.jar, AAPT2, D8, APK signer and ADB. |
 | Command-line tools | Installed and verified Android SDK Command-line Tools 24.0 during this assessment. Android CLI 1.1.17205650 located the SDK. | Use the SDK's android.exe for package checks. The installed sdkmanager forwards to it. |
-| Devices | Emulator 37.1.11, WHPX acceleration usable. No system image, virtual device or connected phone detected. | Device smoke test remains open. |
+| Devices | Emulator upgraded from 37.1.11 to 37.3.10 for the Android 17 AOSP x86_64 image, API 37.0 revision 6. WHPX usable. | `Sukilo_API_37` completed a cold boot and was shut down. No physical phone was connected. |
 | Flutter | Android Studio contains Dart and Flutter plugin files. No working flutter or dart command found in the checked shell. | Plugins alone do not confirm an SDK. Defer the separate SDK unless selected. |
 | Project dependencies | Google Maven responded for the proposed Android plugin, Compose BOM and Room metadata. No Sukilo app has synced. | Resolve and pin actual dependencies during phase 1. Existing Gradle 8 caches are unrelated. |
 
@@ -84,7 +84,7 @@ emulator.exe -accel-check
 emulator.exe -list-avds
 ```
 
-3. In [Device Manager](https://developer.android.com/studio/run/managing-avds), create one small or medium phone using an available stable x86_64 system image compatible with the installed emulator. Prefer API 37. Boot it, check ADB reports a device and confirm boot completion. Test a narrower display and increased text size. Install only required packages and surface new license prompts for the owner.
+3. Start the existing `Sukilo_API_37` medium phone from [Device Manager](https://developer.android.com/studio/run/managing-avds) or use `emulator.exe -avd Sukilo_API_37`. In a second configured terminal check `adb.exe devices` and `adb.exe -e shell getprop sys.boot_completed`. Expect `1` with one emulator running. If rebuilding the environment, install the Android 17 AOSP x86_64 image for API 37.0, then create the medium phone. Surface new license prompts for the owner.
 4. When the [physical phone](https://developer.android.com/studio/run/device) is available, the owner unlocks it, enables developer options and USB debugging, connects a data cable and approves the computer on the phone. The lead checks `adb.exe devices` and `adb.exe shell getprop ro.build.version.sdk` with one target selected. Use a device-specific selector when multiple devices are present. Do not store device identifiers in project notes. Disable debugging after testing if desired.
 5. The proposed Android Studio project directory is `android/` under this Git root. Inspect it before creating anything. Proposed application ID is `com.sukilo.pos` with a separate `.debug` suffix for test builds. Confirm the release ID before the first live install. Keep this plan and the approved screen design together in `outputs`. The reference image and mock-up sources live in `design`.
 
@@ -140,7 +140,7 @@ The lead owns shared interfaces, navigation, theme, Gradle, manifest, integratio
 
 | Phase | Agent A | Agent B | Agent C | Lead's completion check |
 | --- | --- | --- | --- | --- |
-| 0 · Environment | Check SDK, JDK and CLI | Check dependency compatibility | Verify emulator and phone readiness | Record the actual usable target and remaining gaps. Computer checks completed. Device check pending. |
+| 0 · Environment | Check SDK, JDK and CLI | Check dependency compatibility | Verify emulator and phone readiness | Passed on Sukilo_API_37. Verify the owner's phone before live use. |
 | 1 · Foundation | Define domain values and validation | Sketch Room records and repository operations | Write independent examples from section 6 | Lead creates one Compose project on a topic branch, agrees on interfaces and wires a blank screen. Sync, build and launch on one target. |
 | 2 · Pricing and storage | Implement pricing, OK, Undo, removal and change | Build Room v1, seed once, archive and persist drafts | Run numeric, invalid input and database reopening tests | Integrate with real storage. Verify no sample sales and no accidental reseeding. |
 | 3 · Products and Sell | Build product list and edit form | Build text tiles, weight, budget, custom input, pending preview, explicit OK and removable order lines | Exercise touch targets, keyboard, large text and rapid taps | Complete a mixed draft through the UI. Navigation and restart preserve it. |
@@ -206,12 +206,25 @@ From the future project root, the lead runs the [Gradle Wrapper](https://develop
 - **Release.** Keep signing material outside the repository and chat. The owner keeps a protected backup of the release key. Configure [release signing](https://developer.android.com/studio/publish/app-signing), run `.\gradlew.bat :app:assembleRelease`, verify the APK signature with apksigner and record the checksum, application ID and version. Use the same signing identity and a higher version code for upgrades. Test over a prior signed test build without uninstalling it.
 - **Before live use.** Test the four screens on the owner's phone with airplane mode enabled. Verify a backup independently, compare one trial day's totals against the existing tally and agree how to correct paid mistakes. Keep the existing tally during the trial.
 
-## 7. Current checkpoint
+## 7. Phase 0 verification record
+
+| Check | Result on 20 December 2026 |
+| --- | --- |
+| SDK and runtime | SDK platform 37.0, Build Tools 36.0.0, Platform Tools 37.0.1 and command-line tools 24.0 verified. Android Studio JBR 25.0.2 runs Gradle 9.5.0. The distribution matched the [published SHA-256](https://services.gradle.org/distributions/gradle-9.5.0-bin.zip.sha256) of `553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746`. Use it for the wrapper distribution in Phase 1. |
+| Virtual device | The image matched Google's catalog before installation. ADB reported a ready Android 17 x86_64 device on API 37, the boot flag was 1 and the Settings package was available. |
+| Display controls | Tested changing the emulator from 1080 × 2400 at 420 dpi to 720 × 1520 with 130% font scale. Restored the original size and 100% font scale, verified both, then shut down the emulator. This tests the environment only. Repeat with the actual app. |
+| Prototype | The offline browser preview passed at 320 and 388 px. A clean local checkout showed the OK button and ₱130 change for ¼ kg of pork paid with ₱200. |
+| Repository | Created local `main` with `origin` configured. Baseline `bf6a5c1` passed the repository checker in a clean local clone. The checker also rejected a missing design link and an ignored database in an isolated index. Workflow and issue YAML parsed locally. No GitHub workflow has run. |
+| Outstanding work | No physical device attached. Gradle sync, Android compilation, Room code generation, app launch and UI tests begin with the project in Phase 1. No APK or GitHub publication yet. |
+
+## 8. Current checkpoint
 
 - [x] Four-screen design, starting prices, cash workflow and original arithmetic examples recorded.
 - [x] Local workspace and Android tooling assessed. SDK command-line package installed and verified.
 - [x] Agent responsibilities, handoff order, dependency candidates and acceptance examples documented.
-- [ ] Confirm the available test device and course constraints before the first app build.
-- [ ] Create the app, sync dependencies, run automated and physical-device tests, and sign a verified release.
+- [x] Verify a usable emulator and Gradle runtime. Use Kotlin and Compose by default unless course requirements change.
+- [ ] Phase 1 begins on a focused topic branch. Create the project under `android/`, verify the wrapper, sync dependencies, run metadata checks, build the first debug APK and launch it on `Sukilo_API_37`.
+- [ ] Check the owner's physical phone API before finalizing minimum support.
+- [ ] Complete the remaining feature phases, run automated and physical-device tests, and sign a verified release.
 
 **Resume instruction for Codex** · Read this plan, the UI discussion and the linked mock-up. Use this repository as the working copy. Read the [workflow guide](Sukilo-GitHub-workflow.md), check the current phase and preserve the approved four-screen flow. Use OK for both preset and custom entries. Report actual test outcomes and distinguish them from future checks.
