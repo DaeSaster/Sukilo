@@ -39,4 +39,6 @@ dependencies {
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.androidx.compose.ui.test)
     androidTestImplementation(libs.androidx.test.runner)
+    // Compose's transitive Espresso 3.5.0 calls a removed InputManager API on Android 17.
+    androidTestImplementation(libs.androidx.espresso.core)
 }
