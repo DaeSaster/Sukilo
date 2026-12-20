@@ -6,3 +6,15 @@ Read the [GitHub workflow](outputs/Sukilo-GitHub-workflow.md) and [current phase
 - Keep work focused on the current phase. The lead integrates shared files and owns Git operations. Assign separate paths to workers. Report actual tests and gaps.
 - Keep temporary checks under `work/` and real data outside Git. Review staged files by name before committing. Do not alter unrelated changes.
 - Follow the owner's publishing instructions. A repository link alone does not authorize a push, issue, public comment, PR, merge or release.
+
+## Code Review Rules
+
+Review the changed code and its callers. For each concrete regression, identify the affected lines, describe the cashier action that triggers it and explain the impact. Check for a regression test. Use synthetic examples and avoid including real receipts, credentials or identifiers in findings.
+
+- **Money.** Use integer centavos and grams. Round a confirmed weight line once, half up. Two ¼ kg taps before OK at ₱100.02/kg must total ₱50.01. A ₱100 budget stays ₱100 even if the displayed weight is rounded.
+- **Order state.** Pending selections must not change the total. Rapid duplicate confirmation adds one line. A fresh selection followed by OK adds another line. Removing a line clears stale cash and never changes a paid receipt.
+- **Payment.** A short payment cannot complete. A retry, rapid tap or interrupted write must never duplicate a receipt, lose the draft before commit or count change as revenue.
+- **Stored records.** Preserve original names, prices, dates and quantities after product changes, restarts, migrations and recovery. Flag destructive fallbacks or imports that can overwrite valid data without validation.
+- **Privacy and build.** Check changes for sensitive logs, real sales data, signing material, unnecessary permissions and broken clean builds. Verify changes remain usable offline and at narrow widths with large text.
+
+Report actionable findings on the PR. Leave merge and release decisions to the owner.
