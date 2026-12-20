@@ -1,14 +1,14 @@
 # Sukilo | Android implementation plan
 
-**Project reference · 20 December 2026 · Phase 0 verified on an emulator**
+**Project reference · 20 December 2026 · Phase 1 Android foundation**
 
 Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
 
 **Recommended build:** Kotlin, Jetpack Compose, Room and SQLite in Android Studio. Keep Flutter with Dart available if the course requires it. The product rules and test cases below work with either stack. Only one app will be built.
 
-**Current checkpoint** · The four-screen flow is approved. The name is **Sukilo**. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) use **OK** to confirm an item. Phase 0 passed on the local Android emulator. Phase 1 creates the first Android debug app. The owner's phone has not been tested.
+**Current checkpoint** · The four-screen interaction is agreed. Visual styling remains a draft. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) use **OK** to confirm an item. The first Android build is a launch preview only. The owner's phone has not been tested.
 
-The local Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and the first publication.
+The public Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and publication. Leave draft screenshots and preview links off the README.
 
 Track Phase 1 in the [Android foundation milestone](https://github.com/DaeSaster/Sukilo/milestone/1). Start with [#1, the first debug build](https://github.com/DaeSaster/Sukilo/issues/1). The [issue workflow](Sukilo-GitHub-workflow.md#from-issue-to-pull-request) explains dependencies and how to link each PR to its acceptance criteria.
 
@@ -56,7 +56,7 @@ The Android team recommends [Kotlin](https://developer.android.com/kotlin/first)
 
 ## 3. Computer assessment and setup
 
-At the initial inspection on 20 December 2026, the workspace contained the plan, design and preview. The Git repository has since been initialized. No Android project or Gradle wrapper has been generated yet.
+At the initial inspection on 20 December 2026, the workspace contained the plan, design and preview. Phase 1 added the Android project and Gradle wrapper under `android/`.
 
 | Component | Observed on this PC | Decision |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ At the initial inspection on 20 December 2026, the workspace contained the plan,
 | Command-line tools | Installed and verified Android SDK Command-line Tools 24.0 during this assessment. Android CLI 1.1.17205650 located the SDK. | Use the SDK's android.exe for package checks. The installed sdkmanager forwards to it. |
 | Devices | Emulator upgraded from 37.1.11 to 37.3.10 for the Android 17 AOSP x86_64 image, API 37.0 revision 6. WHPX usable. | `Sukilo_API_37` completed a cold boot and was shut down. No physical phone was connected. |
 | Flutter | Android Studio contains Dart and Flutter plugin files. No working flutter or dart command found in the checked shell. | Plugins alone do not confirm an SDK. Defer the separate SDK unless selected. |
-| Project dependencies | Google Maven responded for the proposed Android plugin, Compose BOM and Room metadata. No Sukilo app has synced. | Resolve and pin actual dependencies during phase 1. Existing Gradle 8 caches are unrelated. |
+| Project dependencies | Gradle resolved the Android plugin and Compose dependencies. | The [version catalog](../android/gradle/libs.versions.toml) records the build inputs. Add Room when persistence begins. |
 
 ### Reproducible setup for the implementing agent
 
@@ -216,8 +216,8 @@ From the future project root, the lead runs the [Gradle Wrapper](https://develop
 | Virtual device | The image matched Google's catalog before installation. ADB reported a ready Android 17 x86_64 device on API 37, the boot flag was 1 and the Settings package was available. |
 | Display controls | Tested changing the emulator from 1080 × 2400 at 420 dpi to 720 × 1520 with 130% font scale. Restored the original size and 100% font scale, verified both, then shut down the emulator. This tests the environment only. Repeat with the actual app. |
 | Prototype | The offline browser preview passed at 320 and 388 px. A clean local checkout showed the OK button and ₱130 change for ¼ kg of pork paid with ₱200. |
-| Repository | Created local `main` with `origin` configured. Baseline `bf6a5c1` passed the repository checker in a clean local clone. The checker also rejected a missing design link and an ignored database in an isolated index. Workflow and issue YAML parsed locally. No GitHub workflow has run. |
-| Outstanding work | No physical device attached. Gradle sync, Android compilation, Room code generation, app launch and UI tests begin with the project in Phase 1. No APK or GitHub publication yet. |
+| Repository | The initial baseline passed the repository checker in a clean local clone. The checker also rejected a missing design link and an ignored database in an isolated index. The first public [GitHub check](https://github.com/DaeSaster/Sukilo/actions/runs/50621080004) passed. |
+| Outstanding work at Phase 0 | No physical device attached. Android app work starts in Phase 1. Room code generation and persistence tests follow in Phase 2. |
 
 ## 8. Current checkpoint
 
@@ -225,8 +225,21 @@ From the future project root, the lead runs the [Gradle Wrapper](https://develop
 - [x] Local workspace and Android tooling assessed. SDK command-line package installed and verified.
 - [x] Agent responsibilities, handoff order, dependency candidates and acceptance examples documented.
 - [x] Verify a usable emulator and Gradle runtime. Use Kotlin and Compose by default unless course requirements change.
-- [ ] Phase 1 begins on a focused topic branch. Create the project under `android/`, verify the wrapper, sync dependencies, run metadata checks, build the first debug APK and launch it on `Sukilo_API_37`.
+- [x] Phase 1, issue #1 · Create the project under `android/`, verify the wrapper, resolve dependencies, run metadata checks, build the first debug APK and launch it on `Sukilo_API_37`.
+- [ ] Complete the rest of Phase 1. Use issue #2 for input validation, #3 for storage contracts and #4 for Android CI.
 - [ ] Check the owner's physical phone API before finalizing minimum support.
 - [ ] Complete the remaining feature phases, run automated and physical-device tests, and sign a verified release.
+
+### Issue #1 verification
+
+The `build/1-android-foundation` branch adds the first preview. Open `android/` in Android Studio. See the [build instructions](../README.md#run-the-android-preview) and [phone checklist](Sukilo-device-check.md). The phone check is still pending.
+
+| Check | Result |
+| --- | --- |
+| Build tools | Gradle 9.5.0 distribution and wrapper JAR checksums verified. AGP 9.3.3, Kotlin and Compose compiler 2.2.10, Compose BOM 2026.09.00, Activity 1.13.0 and SDK 37.0. |
+| Reproducibility | A clean checkout built offline from cached dependencies and produced a debug APK identical to the main working copy. The APK signature verified. |
+| Checks | Dependency metadata passed. Online lint found zero errors and five dependency update notices. The JVM test task had no source yet. Input validation tests belong to issue #2. |
+| Instrumentation | One test passed on API 37. It checks the launch screen and preview notice across activity recreation. Pinning Espresso 3.7.0 fixed the earlier Android 17 input failure with transitive Espresso 3.5.0. |
+| Emulator checks | Cold launches passed at 1080 × 2400, again in airplane mode with Wi-Fi off, and at 720 × 1520 with 130% text. The original display, text and connectivity settings were restored. Screenshots remain local. |
 
 **Resume instruction for Codex** · Read this plan, the UI discussion and the linked mock-up. Use this repository as the working copy. Read the [workflow guide](Sukilo-GitHub-workflow.md), check the current phase and preserve the approved four-screen flow. Use OK for both preset and custom entries. Report actual test outcomes and distinguish them from future checks.
