@@ -1,0 +1,326 @@
+<div id="tmb" class="viz-dotted-background">
+ <div class="device" aria-label="Sukilo POS">
+  <div id="tmb-view"></div>
+  <div id="tmb-live" aria-live="polite"></div>
+ </div>
+</div>
+<style>
+#tmb{display:flex;justify-content:center;align-items:flex-start;container-type:inline-size;padding:14px 2px}
+#tmb *{box-sizing:border-box}
+#tmb .device{
+ --bg:light-dark(#f6f6f1,#18231f);--cardbg:light-dark(#fff,#23312c);--ink:light-dark(#192f28,#f7f8ef);--sub:light-dark(#596962,#bed0c7);
+ --line:light-dark(#dde3db,#44554e);--green:light-dark(#07604a,#a1e9c5);--action:light-dark(#075b46,#abedc9);--on:light-dark(#fff,#103f31);--soft:light-dark(#e1f3e9,#194739);--wash:light-dark(#e7eae3,#111b17);--danger:light-dark(#ab3021,#ffb7a6);--deep:light-dark(#104537,#102e25);--lime:light-dark(#d7f89c,#c5ed8e);
+ width:min(100%,388px);background:var(--bg);color:var(--ink);border:4px solid light-dark(#152821,#52655d);border-radius:32px;overflow:hidden;box-shadow:0 10px 28px #152f231f;font:500 14px/1.36 'Segoe UI',system-ui,sans-serif;letter-spacing:-.15px;font-variant-numeric:tabular-nums}
+#tmb-view{display:flex;flex-direction:column;min-height:650px}
+#tmb-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tmb button,#tmb input{border:1px solid var(--line);color:inherit;font:inherit;letter-spacing:inherit;min-width:0;max-width:100%;margin:0;box-shadow:none;border-radius:13px;background:var(--cardbg)}
+#tmb button{display:flex;gap:6px;align-items:center;justify-content:center;font-weight:650;padding:8px;min-height:44px;touch-action:manipulation;line-height:1.2;white-space:normal;text-align:center;transition:transform .08s}
+#tmb button:active:not(:disabled){transform:scale(.97)}
+#tmb button:disabled{opacity:.48}
+#tmb input{width:100%;padding:11px 12px;font-size:17px;font-weight:600;height:47px}
+#tmb label{display:block;font-weight:650;margin:12px 0 6px}
+#tmb :is(h2,h3,p){color:inherit;font-family:inherit;margin:0;line-height:1.25}
+#tmb h2{font-weight:700;font-size:26px;letter-spacing:-.8px}
+#tmb h3{font-weight:650;font-size:16px;letter-spacing:-.25px}
+#tmb small,#tmb .sub{display:block;font-size:12px;color:var(--sub);font-weight:500;letter-spacing:0;line-height:1.45}
+#tmb .icon{width:18px;height:18px;flex:none}
+#tmb :is(.between,.row){display:flex;align-items:center;gap:8px}
+#tmb .between{justify-content:space-between}
+#tmb .wrap{flex-wrap:wrap}
+#tmb .head{background:var(--deep);color:light-dark(#fff,#fcfff9);padding:15px 18px 12px}
+#tmb .brand{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:750;letter-spacing:-.45px}
+#tmb .brand svg{width:24px;height:24px;color:var(--lime)}
+#tmb .stamp{font-weight:500;letter-spacing:.1px;color:light-dark(#cae2d4,#c7e2d3);font-size:12px}
+#tmb .title{min-height:44px;margin-top:6px}
+#tmb .head button{background:var(--lime);color:var(--deep);font-size:13px;border:0;padding:8px 13px}
+#tmb .pill{background:var(--lime);color:var(--deep);font-size:13px;padding:5px 11px;border-radius:30px;display:flex;align-items:center;gap:4px;font-weight:700}
+#tmb .body{padding:15px 16px;flex:1;display:flex;flex-direction:column;gap:13px}
+#tmb .surface{background:var(--cardbg);border-radius:17px;border:1px solid var(--line);padding:0 14px}
+#tmb .body .bottom{margin-top:auto}
+#tmb .cta{min-height:52px;width:100%;background:var(--action);color:var(--on);border:0;padding:12px 16px;font-size:16px;flex-wrap:wrap}
+#tmb .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--cardbg);border-top:1px solid var(--line);padding:7px 4px 10px}
+#tmb .nav button{color:var(--sub);border:0;flex-direction:column;font-size:12px;padding:1px;gap:3px;min-height:51px}
+#tmb .nav span{border-radius:20px;padding:5px 16px;display:flex;justify-content:center}
+#tmb .nav button[aria-current=page]{color:var(--green);font-weight:750}
+#tmb .nav button[aria-current=page] span{background:var(--soft)}
+#tmb .nav .icon{width:20px;height:20px}
+#tmb .bare{border:0;color:var(--green);padding:3px;background:transparent;font-size:13px}
+#tmb .square{width:44px;min-width:44px;color:var(--green);background:var(--bg);border:0}
+#tmb .productrow{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:13px;min-height:72px;padding:8px 0;border-top:1px solid var(--line);font-size:17px;letter-spacing:-.35px}
+#tmb .productrow.labels{border:0;font-weight:600;min-height:43px;color:var(--sub);font-size:12px;letter-spacing:.15px}
+#tmb .name{font-weight:650;overflow-wrap:anywhere;min-width:0}
+#tmb .price{font-weight:700;color:var(--green)}
+#tmb .form{padding:4px 14px 14px}
+#tmb .warn{color:var(--danger)}
+#tmb .fieldError:not(:empty){padding-top:7px;font-size:13px}
+#tmb .space{margin-top:12px}
+#tmb .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#tmb .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tmb .cut{position:relative;text-align:left;justify-content:flex-start;min-height:64px;font-size:17px;letter-spacing:-.4px;padding:9px 19px 9px 13px}
+#tmb .cut small{font-size:13px;margin-top:3px}
+#tmb .cut[aria-pressed=true]{color:var(--green);background:var(--soft);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#tmb .mark{display:grid;place-items:center;position:absolute;top:8px;right:8px;width:17px;height:17px;background:var(--action);color:var(--on);border-radius:50%}
+#tmb .mark svg{width:12px;height:12px;stroke-width:3}
+#tmb .modes{gap:4px;padding:4px;background:var(--wash);border-radius:15px;margin-bottom:8px}
+#tmb .modes button{background:transparent;border:0;color:var(--sub);padding:5px 2px;min-height:44px;border-radius:11px}
+#tmb .modes [aria-pressed=true]{background:var(--cardbg);color:var(--green);font-weight:700;box-shadow:0 1px 4px #132a2020}
+#tmb .key{font-size:18px;font-weight:700;min-height:56px;flex-direction:column;gap:0;letter-spacing:-.4px;padding:7px 3px}
+#tmb .custom{font-size:14px;flex-direction:row;color:var(--green)}
+#tmb .orderline{padding:9px 0;border-top:1px dashed var(--line);font-weight:650}
+#tmb .orderline .row{flex:none}
+#tmb .orderline:first-child{border-top:0}
+#tmb .orderline .name{max-width:67%}
+#tmb .orderline small{margin-top:2px}
+#tmb .cart{padding-bottom:4px}
+#tmb .sum{font-weight:700;font-size:20px;letter-spacing:-.5px;padding:12px 0;border-top:1px dashed var(--line)}
+#tmb .summary{color:var(--green);padding:13px 15px;background:var(--soft);border-radius:14px;flex-wrap:wrap}
+#tmb .big{font-size:25px;line-height:1.25;font-weight:750;letter-spacing:-.8px;overflow-wrap:anywhere}
+#tmb .sep{border-top:1px solid var(--line);padding:10px 0}
+#tmb .history{border-spacing:0;table-layout:fixed;border-collapse:collapse;width:100%;font-size:14px}
+#tmb .history :is(th,td){text-align:left;padding:0;border:0;color:var(--ink);background:transparent;vertical-align:middle;overflow-wrap:anywhere}
+#tmb .history th{font-size:12px;font-weight:600;color:var(--sub);padding:12px 0}
+#tmb .history td{border-top:1px solid var(--line);height:54px}
+#tmb .history tr{position:relative}
+#tmb .history :is(th,td):last-child{text-align:right}
+#tmb .history td:last-child .row{justify-content:flex-end;font-weight:700}
+#tmb .history button{border:0;padding:0;background:none;color:var(--green);width:100%;justify-content:flex-start}
+#tmb .history button:after{content:"";position:absolute;inset:0}
+#tmb .empty{padding:16px 0;color:var(--sub);text-align:center;font-size:13px}
+#tmb .day{width:auto;font-size:14px;height:44px}
+#tmb .numbers{padding:16px;display:grid;grid-template-columns:62% 38%;gap:0}
+#tmb .numbers div+div{border-left:1px solid color-mix(in srgb,var(--green) 25%,transparent);padding-left:18px}
+#tmb .numbers small{color:inherit;margin-bottom:3px}
+@container(max-width:354px){
+ #tmb .body{padding:12px 10px;gap:10px}
+ #tmb .surface{padding-left:10px;padding-right:10px}
+ #tmb .head{padding:12px}
+ #tmb .cut{padding-left:8px;font-size:15px}
+ #tmb .mark{top:5px;right:4px;width:14px;height:14px}
+ #tmb .key.custom svg{display:none}
+ #tmb .modes button{font-size:13px}
+ #tmb .nav button{font-size:11px}
+ #tmb .history{font-size:13px}
+ #tmb .history td .row{gap:1px}
+ #tmb .big{font-size:22px}
+ #tmb .productrow{font-size:15px;gap:8px}
+}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('tmb'),view=root.querySelector('#tmb-view'),live=root.querySelector('#tmb-live');
+const paths={
+ products:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z',
+ sell:'M2 4h3l3 12h11l3-9H6M11 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M20 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+ receipt:'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2ZM9 10h6M9 14h4',
+ sales:'M3 3v18h18M8 16v-4M13 16V8M18 16V4',
+ edit:'M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z',
+ check:'M4 12l5 5L20 6',undo:'M9 5l-6 6 6 6M3 11h12a6 6 0 0 1 6 6v2',
+ plus:'M5 12h14M12 5v14',next:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
+ close:'M6 6l12 12M6 18 18 6',chev:'M9 5l7 7-7 7'
+};
+const icon=k=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const logo=`<svg viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="24" height="7" rx="3.5"/><rect x="9.5" y="10.5" width="7" height="14" rx="3.5"/><circle cx="21.5" cy="14" r="3.5"/><circle cx="4.5" cy="14" r="3.5"/></svg>`;
+const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const btn=(a,t,c='',attrs='')=>`<button type="button" class="cursor-interaction ${c}" data-act="${a}" ${attrs}>${t}</button>`;
+const money=n=>'₱'+(n/100).toLocaleString('en-PH',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2});
+const frac=g=>[Math.floor(g/1000)||'',["","¼","½","¾"][(g%1000)/250]].join('')||'0';
+const weight=g=>g%250===0?frac(g)+' kg':g.toLocaleString('en-PH')+' g';
+const format=(t,opt)=>new Date(t).toLocaleString('en-PH',opt);
+const time=t=>format(t,{hour:'numeric',minute:'2-digit',hour12:true});
+const day=t=>format(t,{month:'short',day:'numeric',year:'numeric'});
+const key=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const code=id=>'#'+String(id).padStart(3,'0');
+const pages=['Products','Sell','Receipt','Sales'];
+function initial(){
+ const products=[['Pork',28000],['Liver',12000],['Intestines',10000],['Head',16000]].map(([name,rate],i)=>({id:i+1,name,rate}));
+ const now=Date.now(),b=(i,n)=>[i,products[i-1].name,products[i-1].rate,'b',n],w=(i,n)=>[i,products[i-1].name,products[i-1].rate,'w',n];
+ const sample=(id,ago,items,cash)=>({id,t:now-ago*60000,items,cash,example:true});
+ return {v:2,products,next:5,selected:1,mode:'w',order:[],sales:[
+ sample(3,3,[b(1,10000),w(2,500)],20000),sample(2,11,[w(4,1500),w(3,500)],50000),sample(1,18,[w(1,750)],50000)
+ ],page:0,when:key(now),receipt:0};
+}
+function compatible(x){
+ const pos=n=>Number.isSafeInteger(n)&&n>0;
+ const valid=a=>Array.isArray(a)&&a.every(l=>Array.isArray(l)&&pos(l[0])&&typeof l[1]==='string'&&pos(l[2])&&['b','w'].includes(l[3])&&pos(l[4]));
+ return x?.v===2&&Number.isInteger(x.page)&&pages[x.page]&&['b','w'].includes(x.mode)&&Array.isArray(x.products)&&x.products.every(p=>pos(p?.id)&&typeof p.name==='string'&&pos(p.rate))&&pos(x.next)&&valid(x.order)&&Array.isArray(x.sales)&&x.sales.every(r=>pos(r?.id)&&pos(r.t)&&valid(r.items)&&pos(r.cash))&&typeof x.when==='string';
+}
+const restore=w=>compatible(w?.privateContent?.pos)?w.privateContent.pos:initial();
+let s=restore(window.openai?.widgetState),edit=null,confirmRemove=false,custom=false,cash='',fromSales=false;
+const current=()=>s.products.find(p=>p.id===s.selected)||s.products[0];
+const line=n=>[current().id,current().name,current().rate,s.mode,n];
+function save(){
+ const pos={...s,sales:s.sales.slice()};
+ const size=()=>new TextEncoder().encode(JSON.stringify(pos)).length;
+ while(size()>14500&&pos.sales.length)pos.sales.pop();
+ if(size()<=14500)window.openai?.setWidgetState?.({modelContent:{screen:pages[s.page],mode:s.mode==='w'?'weight':'budget'},privateContent:{pos}})?.catch(()=>{});
+}
+function group(items){
+ return items.map((l,i)=>Object.assign(l.slice(),{start:i,count:1}));
+}
+let pending=[];
+const pendingValue=()=>pending.reduce((a,b)=>a+b,0);
+const ready=()=>s.order.length>0&&!pending.length&&!custom;
+const amount=l=>l[3]==='b'?l[4]:Math.round(l[4]*l[2]/1000);
+const total=items=>group(items).reduce((a,l)=>a+amount(l),0);
+const label=l=>l[3]==='b'?'≈ '+Math.round(l[4]*1000/l[2]).toLocaleString('en-PH')+' g':weight(l[4]);
+const nav=()=>`<div class="nav" role="navigation" aria-label="Main">${pages.map((n,i)=>btn('page-'+i,'<span>'+icon(n.toLowerCase())+'</span>'+n,'',i===s.page?'aria-current="page"':i===2&&(pending.length||custom)?'disabled':'')).join('')}</div>`;
+const header=(name,action='')=>`<div class="head"><div class="between"><div class="brand">${logo}Sukilo</div><span class="stamp">${format(Date.now(),{weekday:'short',month:'short',day:'numeric'})}</span></div><div class="between title"><h2>${name}</h2>${action}</div></div>`;
+const field=(id,title,value='',type='decimal')=>`<label for="tmb-${id}">${title}</label><input id="tmb-${id}" inputmode="${type}" type="text" autocomplete="off" maxlength="${type==='text'?28:10}" placeholder="${type==='text'?'Product name':'0'}" value="${safe(value)}">`;
+const lookup=k=>view.querySelector('#tmb-'+k);
+function parse(a,d=2){
+ const n=a.trim();
+ if(!/^(?:[0-9]+[.]?[0-9]*|[.][0-9]+)$/.test(n)||(n.split('.')[1]||'').length>d)return 0;
+ return Math.round(Number(n)*10**d);
+}
+function products(){
+ if(edit!==null){
+  const p=s.products.find(p=>p.id===edit);
+  const remove=confirmRemove?`<div class="surface"><div class="space name">Remove ${safe(p.name)} from Sell?</div><small>Saved receipts stay unchanged.</small><div class="grid space" style="margin-bottom:12px">${btn('keep','Keep')+btn('delete','Remove','warn')}</div></div>`:p?btn('ask','Remove product','bare warn'):'';
+  return header(p?'Edit product':'Add product',btn('cancel','Cancel'))+`<div class="body"><div class="surface form">${field('name','Product name',p?.name||'','text')+field('rate','Price per kg (₱)',p?p.rate/100:'')}<div id="tmb-error" class="fieldError warn" role="alert"></div></div><small>Changes apply to new items only.</small>${btn('save',icon('check')+'Save product','cta')}${remove}</div>`;
+ }
+ const rows=s.products.map(p=>`<div class="productrow"><span class="name">${safe(p.name)}</span><span class="price">${money(p.rate)}</span>${btn('edit-'+p.id,icon('edit'),'square',`aria-label="Edit ${safe(p.name)}"`)}</div>`).join('');
+ return header('Products',btn('new',icon('plus')+'Add product'))+`<div class="body"><div class="surface"><div class="productrow labels"><span>Product name</span><span>Price per kg</span><span></span></div>${rows||'<div class="empty">Add a product to start selling.</div>'}</div>
+ ${btn('page-1',(s.order.length?'Back to order':'Start selling')+icon('next'),'cta bottom',s.products.length||s.order.length?'':'disabled')}</div>`;
+}
+function item(l,i,remove=false,compact=false){
+ const details=label(l)+(l[3]==='b'?' · Budget':'')+(compact?'':' · '+money(l[2])+'/kg');
+ return `<div class="between orderline"><div class="name">${safe(l[1])}<small>${details}</small></div><div class="row">${money(amount(l))}${remove?btn('remove-'+i,icon('close'),'square',`aria-label="Remove ${safe(l[1])}"`):''}</div></div>`;
+}
+function sell(){
+ const byKg=s.mode==='w',p=current(),order=group(s.order);
+ const cuts=s.products.map(a=>btn('pick-'+a.id,`<span class="name">${safe(a.name)}<small>${money(a.rate)} / kg</small></span>`+(p.id===a.id?`<span class="mark">${icon('check')}</span>`:''),'cut',`aria-pressed="${p.id===a.id}"`)).join('');
+ const keys=p?(byKg?[250,500,750,1000,2000]:[5000,10000,15000,20000,50000]).map(n=>btn('add-'+n,byKg?`<span>${weight(n)}</span><small>${money(amount(line(n)))}</small>`:money(n),'key',`aria-pressed="${pending.includes(n)}" aria-label="Select ${byKg?weight(n):money(n)} of ${safe(p.name)}"`)).join('')+btn('custom',icon('plus')+'Custom','key custom'):'';
+ const chosen=pendingValue(),draft=chosen?line(chosen):null;
+ const staged=`<div id="tmb-limit" role="alert" class="fieldError warn"></div><div class="pending"><div class="chosen">${draft?`<div class="name">${safe(p.name)} · ${label(draft)}</div><b>${money(amount(draft))}</b>`:`<small>${byKg?'Select a weight':'Select a budget'}</small>`}</div>${draft?btn('undo',icon('undo'),'bare backone','aria-label="Undo last selection"'):''}${btn('confirm','OK','okay',draft?'':'disabled')}</div>`;
+ const entry=custom?`<div class="surface form">${field('value',byKg?'Weight in grams':'Budget (₱)')}<div id="tmb-preview" aria-live="polite" class="space"></div><div class="grid space">${btn('cancel','Cancel')+btn('insert','OK','okay','disabled')}</div></div>`:`<div class="picker"><div class="grid three">${keys}</div>${staged}</div>`;
+ const pick=p?`<div class="grid">${cuts}</div><div><div class="modes grid" role="group" aria-label="Sell by">${btn('weight','By weight','',`aria-pressed="${byKg}"`)}${btn('budget','By budget','',`aria-pressed="${!byKg}"`)}</div>${entry}</div>`:btn('page-0','Set up products');
+ return header('Sell',`<span class="stamp">${order.length} item${order.length===1?'':'s'}</span>`)+`<div class="body">${pick}<div class="surface cart"><div class="between cartcap"><h3>Current order</h3><b>${money(total(s.order))}</b></div>${order.map((l,i)=>item(l,i,true,true)).join('')||'<div class="empty">No items added yet</div>'}</div>
+ ${btn('checkout',`<span class="row">Checkout ${icon('next')}</span>`,'cta bottom',ready()?'':'disabled')}</div>`;
+}
+function receipt(){
+ const r=s.sales.find(x=>x.id===s.receipt)||(!s.order.length?s.sales[0]:null);
+ const items=r?r.items:s.order,sum=total(items);
+ if(!items.length)return header('Receipt')+'<div class="body"><div class="empty">No receipts yet</div>'+btn('page-1','Start selling','cta')+'</div>';
+ const head=header(r?'Receipt '+code(r.id):'Receipt',r?`<span class="pill">${icon('check')} Paid</span>`:btn('page-1','Edit order'));
+ const details=r?`<div class="between sep"><span>Cash received</span><b>${money(r.cash)}</b></div>`:'';
+ const lines=`<div class="surface">${group(items).map((l,i)=>item(l,i,!r)).join('')}<div class="between sum"><span>Total</span>${money(sum)}</div>${details}</div>`;
+ if(r)return head+`<div class="body"><div class="between wrap sub" style="display:flex"><span>${day(r.t)} · ${time(r.t)}</span><span>${r.example?'Sample sale':'Cash payment'}</span></div>${lines}<div class="between summary"><h3>Change</h3><span class="big">${money(r.cash-sum)}</span></div>
+ <div class="bottom">${btn('page-1',s.order.length?'Back to order':'New sale','cta')+btn(fromSales?'back':'page-3',fromSales?'Back to sales':'View sales','bare','style="width:100%"')}</div></div>`;
+ const quick=[20000,50000,100000,200000,500000,1000000,2000000,5000000].filter(a=>a>sum).slice(0,2);
+ return head+`<div class="body">${lines}<div>${field('cash','Cash received (₱)',cash)}<div class="grid three space">${quick.map(n=>btn('cash-'+n,money(n))).join('')}${btn('cash-'+sum,'Exact')}</div></div><div class="between summary" id="tmb-change" aria-live="polite"></div>${btn('finish',icon('check')+'Complete sale','cta bottom','disabled')}</div>`;
+}
+function sales(){
+ const list=s.sales.filter(r=>key(r.t)===s.when);
+ const sum=list.reduce((a,r)=>a+total(r.items),0);
+ const rows=list.map(r=>`<tr><td>${btn('open-'+r.id,code(r.id),'',`aria-label="Open receipt ${code(r.id)}"`)}</td><td>${time(r.t)}</td><td><div class="row">${money(total(r.items))}${icon('chev')}</div></td></tr>`).join('');
+ return header('Sales',btn('today','Today'))+`<div class="body"><div class="between wrap"><h3>Sales date</h3><input class="day" aria-label="Sales date" type="date" id="tmb-date" value="${safe(s.when)}" max="${key(Date.now())}"></div>
+ <div class="summary numbers"><div><small>Total collected</small><div class="big">${money(sum)}</div></div><div><small>Receipts</small><div class="big">${list.length}</div></div></div>
+ <div class="surface"><table class="history" aria-label="Sales receipts"><colgroup><col style="width:28%"><col style="width:33%"><col></colgroup><thead><tr><th>Receipt</th><th>Time</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>${rows?'':'<div class="empty">No sales on this date</div>'}</div>
+ ${list.some(r=>r.example)?'<small>Includes sample sales for this preview.</small>':''}
+ ${btn('page-1',s.order.length?'Back to order':'New sale','cta bottom')}</div>`;
+}
+function customValue(){
+ const n=parse(lookup('value').value,s.mode==='b'?2:0);
+ if(!n)return 0;
+ const g=s.mode==='w'?n:n*1000/current().rate;
+ return g>=1&&g<=99999&&amount(line(n))>0?n:0;
+}
+function update(){
+ if(lookup('cash')){
+  const d=parse(cash)-total(s.order),has=!!parse(cash);
+  lookup('change').innerHTML=`<h3>${has&&d<0?'Still due':'Change'}</h3><span class="big ${has&&d<0?'warn':''}">${has?money(Math.abs(d)):'—'}</span>`;
+  view.querySelector('[data-act="finish"]').disabled=d<0;
+ }
+ if(lookup('value')){
+  const n=customValue();
+  lookup('preview').textContent=n?(s.mode==='b'?label(line(n)):money(amount(line(n)))):lookup('value').value?'Enter a valid amount for 1 g to 99,999 g.':'';
+  view.querySelector('[data-act="insert"]').disabled=!n;
+ }
+}
+function render(focus){
+ view.innerHTML=[products,sell,receipt,sales][s.page]()+nav();
+ update();
+ if(focus)view.querySelector(`[data-act="${focus}"]`)?.focus({preventScroll:true});
+ if(s.page===1)live.textContent=(pending.length?'Pending '+label(line(pendingValue()))+'. ':'')+'Order total '+money(total(s.order));
+}
+function go(i){
+ s.page=i;s.receipt=0;custom=false;edit=null;confirmRemove=false;fromSales=false;
+}
+view.addEventListener('input',e=>{
+ if(e.target===lookup('cash'))cash=e.target.value;
+ if(e.target===lookup('cash')||e.target===lookup('value'))update();
+});
+view.addEventListener('change',e=>{
+ if(e.target===lookup('date')&&e.target.value){s.when=e.target.value;render();save()}
+});
+view.addEventListener('click',e=>{
+ const el=e.target.closest('button[data-act]');
+ if(!el||el.disabled)return;
+ const a=el.dataset.act,[type,arg]=a.split('-'),n=Number(arg);
+ if(type==='page'){if(n===2&&(pending.length||custom))return;go(n);if(n===3)s.when=key(Date.now())}
+ else if(type==='edit'||a==='new'){edit=n||0}
+ else if(a==='cancel'){edit=null;custom=false;confirmRemove=false}
+ else if(a==='ask'||a==='keep'){
+  confirmRemove=a==='ask';
+  const name=lookup('name').value,rate=lookup('rate').value;
+  render();lookup('name').value=name;lookup('rate').value=rate;return;
+ }
+ else if(a==='delete'){
+  pending=[];s.products=s.products.filter(p=>p.id!==edit);
+  s.selected=current()?.id||0;go(0);
+ }
+ else if(a==='save'){
+  const name=lookup('name').value.trim(),rate=parse(lookup('rate').value);
+  if(!name||rate<100||rate>999999){lookup('error').textContent='Enter a name and a price from ₱1 to ₱9,999.99.';return}
+  if(s.products.some(p=>p.id!==edit&&p.name.toLowerCase()===name.toLowerCase())){lookup('error').textContent='That product name is already in use.';return}
+  pending=[];if(edit)Object.assign(s.products.find(p=>p.id===edit),{name,rate});
+  else {s.products.push({id:s.next++,name,rate});s.selected=s.next-1}
+  go(0);
+ }
+ else if(type==='pick'){if(n!==s.selected)pending=[];s.selected=n;custom=false}
+ else if(a==='weight'||a==='budget'){if(a[0]!==s.mode)pending=[];s.mode=a[0];custom=false}
+ else if(a==='custom'){custom=true}
+ else if(type==='add'){
+  if(s.mode==='b')pending=[n];
+  else if(pendingValue()+n<=99999)pending.push(n);
+  else{lookup('limit').textContent='Maximum 99,999 g per item.';return}
+ }
+ else if(a==='insert'||a==='confirm'){
+  const v=a==='insert'?customValue():pendingValue();
+  if(!v)return;
+  s.order.push(line(v));pending=[];custom=false;cash='';
+ }
+ else if(a==='undo'){pending.pop()}
+ else if(a==='checkout'&&ready()){go(2)}
+ else if(type==='remove'){
+  const row=group(s.order)[n];s.order.splice(row.start,row.count);cash='';
+  if(!s.order.length&&s.page!==1)go(1);
+ }
+ else if(type==='cash'){cash=String(n/100);lookup('cash').value=cash;update();return}
+ else if(a==='finish'){
+  const paid=parse(cash);
+  if(!s.order.length||paid<total(s.order)||!lookup('cash'))return;
+  const id=(s.sales[0]?.id||0)+1;
+  s.sales.unshift({id,t:Date.now(),cash:paid,items:s.order});s.order=[];cash='';s.receipt=id;
+  s.when=key(Date.now());s.mode='w';fromSales=false;
+ }
+ else if(a==='today'){s.when=key(Date.now())}
+ else if(type==='open'){go(2);s.receipt=n;fromSales=true}
+ else if(a==='back'){go(3)}
+ render(e.detail===0?a:null);save();
+});
+window.addEventListener('openai:set_globals',e=>{
+ const w=e.detail?.globals?.widgetState;
+ if(w===undefined)return;
+ const next=restore(w);
+ if(JSON.stringify(next)===JSON.stringify(s))return;
+ s=next;pending=[];custom=false;confirmRemove=false;edit=null;cash='';fromSales=false;render();
+});
+render();
+if(globalThis.Tweak){
+ const look={width:388},phone=root.querySelector('.device');
+ const tweak=new Tweak({container:phone,onChange:()=>phone.style.width='min(100%,'+look.width+'px)'});
+ tweak.addSlider(look,'width',{min:312,max:440,step:1,unit:'px',label:'Phone width'});
+}
+})();
+</script>

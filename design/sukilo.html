@@ -1,0 +1,306 @@
+<div id="sukilo-demo" class="viz-dotted-background">
+  <div class="tm-phone" aria-label="Sukilo mobile checkout">
+    <div id="tm-screen"></div>
+  </div>
+</div>
+<style>
+#sukilo-demo{display:flex;justify-content:center;padding:18px 4px;container-type:inline-size}
+#sukilo-demo .tm-phone{
+  --paper:light-dark(#f9f8f3,#191f1e);--tile:light-dark(#fff,#272f2d);--ink:light-dark(#172f2a,#f5f6ed);--sub:light-dark(#596b63,#b7c9c3);
+  --rule:light-dark(#dedfd7,#444e49);--brand:light-dark(#09624e,#86e1bb);--on:light-dark(#fff,#0a332a);--soft:light-dark(#e0f4e9,#153d35);--wash:light-dark(#eaece6,#111715);--orange:light-dark(#db501b,#ff956c);--danger:light-dark(#aa332b,#ffac97);
+  width:min(100%,403px);background:var(--paper);color:var(--ink);font:500 14px/1.35 "Segoe UI",system-ui,sans-serif;letter-spacing:-.15px;border:solid 4px light-dark(#253732,#54605c);border-radius:32px;box-shadow:0 9px 24px #0c36201c;overflow:hidden;align-self:flex-start;font-variant-numeric:tabular-nums
+}
+#sukilo-demo *{box-sizing:border-box}
+#sukilo-demo :is(button,input){font:inherit;letter-spacing:inherit;color:inherit;margin:0;min-width:0;box-shadow:none;max-width:100%;border-radius:13px}
+#sukilo-demo button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--rule);background:var(--tile);font-weight:650;min-height:44px;padding:8px;touch-action:manipulation;transition:transform .09s,background .15s;text-align:center;line-height:1.2;white-space:normal}
+#sukilo-demo button:active:not(:disabled){transform:scale(.965)}
+#sukilo-demo button:disabled{opacity:.44}
+#sukilo-demo button.bare{color:var(--brand);background:none;border:0;font-size:13px;padding:0 3px}
+#sukilo-demo .icon{width:18px;height:18px;flex:none}
+#sukilo-demo .top,#sukilo-demo .between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#sukilo-demo .top{background:var(--tile);border-bottom:1px solid var(--rule);padding:9px 17px}
+#sukilo-demo .brand{display:flex;gap:8px;align-items:center;font-weight:800;font-size:23px;letter-spacing:-1px;color:var(--brand)}
+#sukilo-demo .brand svg{width:34px;height:34px}
+#sukilo-demo .top button{min-height:44px}
+#sukilo-demo .main{padding:0 16px 16px}
+#sukilo-demo .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#sukilo-demo .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sukilo-demo :is(h2,h3){font-family:inherit;color:inherit;margin:0;font-weight:700;line-height:1.2}
+#sukilo-demo h2{font-size:18px;letter-spacing:-.4px}
+#sukilo-demo h3{font-size:15px;letter-spacing:-.2px}
+#sukilo-demo .cut{position:relative;text-align:left;justify-content:flex-start;padding:11px 6px 11px 10px;gap:8px;min-height:76px;font-size:15px}
+#sukilo-demo .art{width:32%;max-width:53px;flex:none;overflow:visible}
+#sukilo-demo small{display:block;font-size:12px;line-height:1.4;font-weight:500;color:var(--sub);margin-top:3px;letter-spacing:0}
+#sukilo-demo .cut[aria-pressed=true]{background:var(--soft);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand)}
+#sukilo-demo .mark{position:absolute;top:5px;right:5px;border-radius:50%;background:var(--brand);color:var(--on);display:grid;place-items:center;width:15px;height:15px}
+#sukilo-demo .mark svg{width:11px;height:11px;stroke-width:3}
+#sukilo-demo .modes{padding:4px;gap:3px;border-radius:15px;background:var(--wash);margin:17px 0 10px}
+#sukilo-demo .modes button{border:0;background:none;color:var(--sub);border-radius:11px;padding:8px 3px}
+#sukilo-demo .modes [aria-pressed=true]{background:var(--tile);box-shadow:0 1px 4px #132a2024;color:var(--brand);font-weight:700}
+#sukilo-demo .key{font-size:19px;min-height:53px;flex-direction:column;gap:0;letter-spacing:-.5px}
+#sukilo-demo .key small{font-size:12px;margin-top:1px}
+#sukilo-demo .key.custom{font-size:14px;flex-direction:row;letter-spacing:0;color:var(--brand)}
+#sukilo-demo .order{padding:2px 16px 16px;border-top:1px solid var(--rule);background:var(--tile)}
+#sukilo-demo .line{padding:10px 0;border-bottom:1px dashed var(--rule);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#sukilo-demo .line:last-child{border:0}
+#sukilo-demo .guide{background:var(--soft);padding:11px 15px 9px;border-radius:14px;color:var(--brand)}
+#sukilo-demo .ruler{height:48px;margin:11px 10px 0;position:relative}
+#sukilo-demo .track{height:18px;position:relative;border-bottom:2px solid color-mix(in srgb,var(--brand) 45%,transparent)}
+#sukilo-demo .tick{position:absolute;width:1px;bottom:0;height:6px;background:var(--brand);opacity:.6}
+#sukilo-demo .major{height:14px;opacity:1;width:1.5px}
+#sukilo-demo .tick span{position:absolute;top:20px;left:0;transform:translateX(-50%);font-size:13px;font-weight:650;white-space:nowrap;line-height:1.3}
+#sukilo-demo .pointer{position:absolute;bottom:-4px;background:var(--orange);width:3px;height:23px;border-radius:3px;transform:translateX(-50%)}
+#sukilo-demo .pointer:before{content:"";position:absolute;left:-4px;top:-1px;border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-top:7px solid var(--orange)}
+#sukilo-demo .strong{font-weight:700;font-size:18px;letter-spacing:-.4px}
+#sukilo-demo .cta{width:100%;border:0;border-radius:14px;background:var(--brand);color:var(--on);margin-top:13px;font-size:16px;min-height:53px;padding:12px 16px;gap:8px}
+#sukilo-demo .cta.split{justify-content:space-between;flex-wrap:wrap}
+#sukilo-demo .row{display:flex;align-items:center;gap:8px}
+#sukilo-demo .title{padding:18px 0 10px}
+#sukilo-demo .empty{color:var(--sub);padding:14px 0;text-align:center}
+#sukilo-demo .sheet{background:var(--tile);border:1px solid var(--rule);padding:13px 15px;border-radius:16px;margin-top:14px}
+#sukilo-demo input{padding:11px 12px;border:1px solid var(--rule);background:var(--tile);font-size:18px;font-weight:600;width:100%;min-height:46px}
+#sukilo-demo .label{display:block;margin:12px 0 6px;font-weight:650}
+#sukilo-demo .summary{color:var(--brand);padding:14px;background:var(--soft);border-radius:14px;margin-top:12px;flex-wrap:wrap}
+#sukilo-demo .big{font-size:25px;font-weight:750;letter-spacing:-.8px;overflow-wrap:anywhere}
+#sukilo-demo .wide{width:100%;margin-top:9px;flex-wrap:wrap;justify-content:space-between;text-align:left;padding:13px}
+#sukilo-demo .warn{color:var(--danger)}
+#sukilo-demo .remove{min-width:44px}
+#sukilo-demo .pad{height:10px}
+#sukilo-demo .muted{font-size:13px;color:var(--sub)}
+#sukilo-demo .number{overflow-wrap:anywhere}
+@container (max-width:365px){
+ #sukilo-demo .main,#sukilo-demo .order{padding-left:10px;padding-right:10px}
+ #sukilo-demo .cut{font-size:14px;padding-left:6px;gap:5px}
+ #sukilo-demo .cut small{font-size:11px}
+ #sukilo-demo .mark{top:3px;right:3px;width:13px;height:13px}
+ #sukilo-demo .grid{gap:6px}
+ #sukilo-demo .key.custom svg{display:none}
+ #sukilo-demo .modes button{font-size:13px}
+ #sukilo-demo .top{padding:7px 11px}
+ #sukilo-demo .guide{padding:10px}
+}
+</style>
+<script>
+(()=>{
+const root=document.getElementById("sukilo-demo"),screen=root.querySelector("#tm-screen");
+const names=["Pork","Liver","Intestines","Head"];
+const paths={
+ history:'M3 11a9 9 0 1 1 2.5 7M3 4v7h7M12 7v5l3 2',
+ edit:'M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z',
+ check:'M4 12l5 5L20 6',undo:'M9 5l-6 6 6 6M3 11h12a6 6 0 0 1 6 6v2',
+ scale:'M5 21l2-11h10l2 11zM3 4q9 8 18 0M12 8v2M12 14v3',
+ peso:'M12 2a10 10 0 1 0 .01 0M10 18V6h3a4 4 0 0 1 0 8h-3M7 9h11M7 11h11',
+ plus:'M5 12h14M12 5v14',next:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
+ close:'M6 6l12 12M6 18 18 6',chev:'M9 5l7 7-7 7'
+};
+const icon=k=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const logo=`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor"/><g fill="var(--on)"><path d="M7 9Q20 13 33 9Q30 16 20 16Q10 16 7 9M13 17H27L31 31Q20 33 9 31Z"/><circle cx="20" cy="24" r="5.6" fill="currentColor"/><path d="M20 25l3-4" stroke="var(--on)" stroke-width="2" stroke-linecap="round"/></g></svg>`;
+const drawings=[
+`<path fill="#cd5550" d="M4 29Q4 20 20 13L51 9Q68 12 66 29Q66 43 48 48Q23 57 9 44Q3 39 4 29Z"/>
+<path fill="#ffe5cb" d="M4 28Q4 21 18 15C32 9 38 0 52 5Q68 9 66 22Q65 35 46 41Q21 49 8 38Q4 35 4 28Z"/>
+<path fill="#f08177" stroke="#c25353" d="M10 29Q11 23 23 18L39 10Q54 3 60 16Q67 29 44 37Q15 46 10 29Z"/>
+<path fill="none" stroke="#ffdfbd" stroke-width="3" d="M27 15Q43 19 36 39M37 24Q52 22 55 11M19 24l4 2M47 32l5-3"/>
+<ellipse fill="#fff5df" cx="25" cy="30" rx="6.5" ry="5" stroke="#b94e4d"/><ellipse cx="25" cy="30" rx="2.8" ry="2" fill="#efb39c" stroke="none"/>`,
+`<path fill="#8b3341" d="M8 38Q9 22 23 15Q32 11 48 13Q68 14 65 24Q61 37 42 40L25 48Q7 54 8 38Z"/>
+<path fill="#b74e59" d="M6 34Q8 13 32 8Q47 6 59 13Q70 21 57 28Q46 30 42 27L38 35Q31 44 16 45Q4 45 6 34Z"/>
+<path fill="#d86b6b" d="M40 11Q42 24 32 35Q26 42 15 42Q3 38 11 25Q20 10 40 11" stroke="none"/>
+<path d="M15 27Q19 18 29 17M34 16l1-.3M48 13l6 2" fill="none" stroke="#f19b88" stroke-width="3.5"/>
+<path d="M42 27q5-11 0-17" fill="none"/>`,
+`<path fill="#e88779" d="M6 30Q2 14 18 13Q26 3 37 11Q49 4 54 16Q69 16 63 33Q67 49 51 48Q44 54 35 48Q26 54 18 46Q3 48 6 30Z"/>
+<g stroke-width="12" fill="none" stroke="#a45246"><path id="tm-loop" d="M16 40Q7 40 11 26Q13 16 21 19T22 32Q18 45 28 44Q34 43 33 30Q31 10 42 14Q47 15 44 28T48 42Q56 45 58 31Q60 22 55 22"/></g>
+<use href="#tm-loop" stroke="#ffb39c" stroke-width="8.5" fill="none"/>
+<path d="M10 30q1-10 6-11M31 25q0-10 6-11M43 34q-1 5 3 6M55 34l1-5" stroke="#ffe5c5" stroke-width="2.6" fill="none"/>`,
+`<path fill="#f0998a" d="M16 28Q3 23 4 9Q17 6 25 14M46 14Q59 5 66 10Q64 25 53 29"/>
+<path fill="#e17170" stroke="none" d="M9 13Q19 13 20 20L15 23ZM61 13Q51 13 50 20L55 23Z"/>
+<path fill="#ffb4a1" d="M12 33Q12 10 35 10Q58 10 58 33Q62 51 35 51Q8 51 12 33Z"/>
+<path d="M21 20q4-5 10-5" stroke="#ffe2c4" stroke-width="3.8" fill="none"/>
+<g fill="#672f28" stroke="none"><ellipse cx="23" cy="29" rx="2.3" ry="3.2"/><ellipse cx="47" cy="29" rx="2.3" ry="3.2"/></g>
+<ellipse cx="35" cy="39" rx="12" ry="8" fill="#ef897f"/><path d="M31 38v3M39 38v3" stroke-width="3.6"/>`
+];
+const art=i=>`<svg class="art" viewBox="0 0 70 56" stroke="#823d39" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawings[i]}</svg>`;
+const btn=(action,label,cls='',attrs='')=>`<button class="cursor-interaction ${cls}" type="button" data-act="${action}" ${attrs}>${label}</button>`;
+const money=n=>'₱'+(n/100).toLocaleString('en-PH',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2});
+const frac=g=>[Math.floor(g/1000)||'',["","¼","½","¾"][(g%1000)/250]].join('')||'0';
+const weight=g=>g%250===0?frac(g)+' kg':g.toLocaleString('en-PH')+' g';
+const init=()=>({v:1,p:0,mode:'budget',rates:[28000,12000,10000,16000],order:[[0,28000,'budget',10000]],sales:[]});
+const validLine=a=>Array.isArray(a)&&a.length===4&&Number.isInteger(a[0])&&!!names[a[0]]&&Number.isInteger(a[1])&&a[1]>0&&['weight','budget'].includes(a[2])&&Number.isInteger(a[3])&&a[3]>0;
+function restore(s){
+ const x=s?.privateContent?.sukilo;
+ return x?.v===1&&Number.isInteger(x.p)&&names[x.p]&&['weight','budget'].includes(x.mode)&&Array.isArray(x.rates)&&x.rates.length===4&&x.rates.every(a=>Number.isInteger(a)&&a>0)&&Array.isArray(x.order)&&x.order.every(validLine)&&Array.isArray(x.sales)&&x.sales.every(r=>Array.isArray(r.items)&&r.items.every(validLine)&&Number.isInteger(r.id)&&Number.isInteger(r.cash)&&Number.isFinite(r.time))?x:init();
+}
+let state=restore(window.openai?.widgetState),page='sell',receipt=null,unit='g',showLast=false;
+function save(){
+ const x={...state,sales:state.sales.slice()};
+ const bytes=()=>new TextEncoder().encode(JSON.stringify(x)).length;
+ while(bytes()>14600&&x.sales.length)x.sales.pop();
+ if(bytes()<=14600)window.openai?.setWidgetState?.({modelContent:{product:names[state.p],mode:state.mode},privateContent:{sukilo:x}})?.catch(()=>{});
+}
+const amount=([i,rate,mode,n])=>mode==='budget'?n:Math.round(n*rate/1000);
+function grouped(items){
+ const rows=[];
+ items.forEach((l,i)=>{
+  const prev=rows.at(-1);
+  if(l[2]==='weight'&&prev&&prev[0]===l[0]&&prev[1]===l[1]&&prev[2]===l[2]){
+   prev[3]+=l[3];prev.count++;
+  }else{
+   const row=l.slice();row.start=i;row.count=1;rows.push(row);
+  }
+ });
+ return rows;
+}
+const total=items=>grouped(items).reduce((s,l)=>s+amount(l),0);
+const grams=([i,rate,mode,n])=>mode==='budget'?1000*n/rate:n;
+const approx=l=>l[2]==='budget'&&Math.abs(grams(l)-Math.round(grams(l)))>0.000001;
+const display=l=>(approx(l)?'≈ ':'')+weight(Math.round(grams(l)));
+const top=(title,dest='sell')=>`<div class="top">${btn(dest,icon('back'),'bare remove','aria-label="Go back"')}<h2>${title}</h2><span style="width:44px"></span></div>`;
+function guide(l){
+ const g=grams(l),base=Math.max(0,Math.ceil(g/1000)-1)*1000;
+ const ticks=Array.from({length:21},(_,i)=>`<div class="tick ${i%5?'':'major'}" style="left:${i*5}%">${i%5?'':`<span>${frac(base+i*50)}${i===20?' kg':''}</span>`}</div>`).join('');
+ return `<div class="guide"><div class="between"><h3>${names[l[0]]} · ${money(amount(l))}</h3><span class="strong">${display(l)}</span></div><div class="ruler" aria-hidden="true"><div class="track">${ticks}<div class="pointer" style="left:${(g-base)/10}%"></div></div></div></div>`;
+}
+function sell(){
+ const {p,mode,rates}=state,order=grouped(state.order),byKg=mode==='weight',last=order.at(-1);
+ const products=names.map((name,i)=>btn('pick-'+i,art(i)+`<span>${name}<small>${money(rates[i])} / kg</small></span>`+(i===p?`<span class="mark">${icon('check')}</span>`:''),'cut',`aria-pressed="${i===p}"`)).join('');
+ const keys=(byKg?[250,500,750,1000,2000]:[5000,10000,15000,20000,50000]).map(n=>btn('add-'+n,byKg?`<span>${weight(n)}</span><small>${money(amount([p,rates[p],mode,n]))}</small>`:money(n),'key',`aria-label="Add ${byKg?weight(n):money(n)} of ${names[p]}"`)).join('')+btn('custom',icon('plus')+'Custom','key custom');
+ return `<div class="top"><div class="brand">${logo}Sukilo</div>${btn('history',icon('history')+'Sales','bare')}</div>
+ <div class="main"><div class="between"><h3>Choose a product</h3>${btn('prices',icon('edit')+'Edit prices','bare')}</div><div class="grid">${products}</div>
+ <div class="modes grid" role="group" aria-label="Sell by">${btn('weight',icon('scale')+'By weight','',`aria-pressed="${byKg}"`)}${btn('budget',icon('peso')+'By budget','',`aria-pressed="${!byKg}"`)}</div>
+ <div class="grid three">${keys}</div></div>
+ <div class="order"><div class="between"><h3>${last?'Last added':'Current order'}</h3>${last?btn('undo',icon('undo')+'Undo','bare'):'<div style="height:44px"></div>'}</div>
+ ${last?(last[2]==='budget'?guide(last):`<div class="guide between"><h3>${names[last[0]]} · ${display(last)}</h3><span class="strong">${money(amount(last))}</span></div>`):'<div class="empty">Tap a weight or amount to add an item</div>'}
+ ${btn('checkout',`<span>${order.length} item${order.length===1?'':'s'} · ${money(total(order))}</span><span class="row">Checkout ${icon('next')}</span>`,'cta split',last?'':'disabled')}</div>`;
+}
+
+function lines(items,edit){
+ items=grouped(items);
+ return `<div class="sheet">${items.map((l,i)=>`<div class="line"><div><h3>${names[l[0]]}</h3><small>${display(l)} · ${money(l[1])}/kg${l[2]==='budget'?' · Budget':''}</small></div><div class="row"><b>${money(amount(l))}</b>${edit?btn('remove-'+i,icon('close'),'bare remove',`aria-label="Remove item ${i+1}"`):''}</div></div>`).join('')}<div class="line strong"><span>Total</span><span>${money(total(items))}</span></div></div>`;
+}
+const field=(id,label,value='')=>`<label class="label" for="tm-${id}">${label}</label><input id="tm-${id}" type="text" inputmode="decimal" autocomplete="off" maxlength="10" placeholder="0" value="${value}">`;
+function prices(){
+ return top('Edit prices')+`<div class="main">${names.map((n,i)=>field('rate'+i,n+' (₱ per kg)',state.rates[i]/100)).join('')}<div class="pad"></div><div class="muted">New prices apply to the next items you add.</div><div id="tm-error" role="alert" class="warn"></div>${btn('save',icon('check')+'Save prices','cta')}</div>`;
+}
+function custom(){
+ const budget=state.mode==='budget';
+ return top(budget?'Custom budget':'Custom weight')+`<div class="main"><div class="between title"><h2>${names[state.p]}</h2>${money(state.rates[state.p])}/kg</div>
+ ${budget?'':`<div class="grid modes">${btn('g','Grams','',`aria-pressed="${unit==='g'}"`)}${btn('kg','Kilograms','',`aria-pressed="${unit==='kg'}"`)}</div>`}
+ ${field('value',budget?'Budget (₱)':`Weight (${unit})`)}<div id="tm-preview" aria-live="polite"></div>${btn('insert',icon('plus')+'Add to order','cta','disabled')}</div>`;
+}
+function checkout(){
+ const sum=total(state.order);
+ return top('Checkout')+`<div class="main">${lines(state.order,true)}
+ ${field('cash','Cash received (₱)')}<div class="pad"></div>
+ <div class="grid three">${[50000,100000].map(n=>btn('cash-'+n,money(n),'',n<sum?'disabled':'')).join('')}${btn('cash-'+sum,'Exact')}</div>
+ <div id="tm-change" class="summary between" aria-live="polite"><h3>Change</h3><span class="big">—</span></div>
+ ${btn('finish',icon('check')+'Complete sale','cta','disabled')}</div>`;
+}
+const dateText=t=>new Date(t).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const num=n=>'#'+String(n).padStart(3,'0');
+function history(){
+ const a=state.sales;
+ return top('Sales')+`<div class="main"><div class="summary between"><h3>${a.length} sale${a.length===1?'':'s'}</h3><span class="big">${money(a.reduce((s,r)=>s+total(r.items),0))}</span></div>
+ ${a.length?a.map(r=>btn('receipt-'+r.id,`<span>Receipt ${num(r.id)}<small>${dateText(r.time)}</small></span><span class="row">${money(total(r.items))}${icon('chev')}</span>`,'wide')).join(''):'<div class="empty">No completed sales yet</div>'}
+ ${btn('sell',state.order.length?'Back to order':'New sale','cta')}</div>`;
+}
+function ticket(){
+ const r=receipt;
+ return top('Receipt '+num(r.id),showLast?'sell':'history')+`<div class="main"><div class="between title"><span class="row" style="color:var(--brand)">${icon('check')} Paid in cash</span><span class="muted">${dateText(r.time)}</span></div>
+ ${lines(r.items,false)}<div class="sheet"><div class="line"><span>Cash received</span><b>${money(r.cash)}</b></div><div class="line strong"><span>Change</span><span>${money(r.cash-total(r.items))}</span></div></div>
+ ${btn('sell',state.order.length?'Back to order':'New sale','cta')+btn('history',icon('history')+'Sales history','bare','style="width:100%"')}</div>`;
+}
+const read=(id,places=2)=>{
+ const s=screen.querySelector('#tm-'+id).value.trim();
+ if(!/^(?:[0-9]+[.]?[0-9]*|[.][0-9]+)$/.test(s)||(s.split('.')[1]||'').length>places)return 0;
+ return Math.round(Number(s)*10**places);
+};
+const getLine=n=>[state.p,state.rates[state.p],state.mode,n];
+function customValue(){
+ const b=state.mode==='budget',n=read('value',b?2:unit==='kg'?3:0),l=getLine(n);
+ return n>0&&grams(l)>=1&&grams(l)<=99999&&amount(l)>0?n:0;
+}
+function update(){
+ if(page==='checkout'){
+  const cash=read('cash'),d=cash-total(state.order);
+  screen.querySelector('#tm-change').innerHTML=`<h3>${cash&&d<0?'Still due':'Change'}</h3><span class="big ${cash&&d<0?'warn':''}">${cash?money(Math.abs(d)):'—'}</span>`;
+  screen.querySelector('[data-act="finish"]').disabled=d<0;
+ }
+ if(page==='custom'){
+  const n=customValue(),l=getLine(n);
+  screen.querySelector('[data-act="insert"]').disabled=!n;
+  screen.querySelector('#tm-preview').innerHTML=n?'<div class="pad"></div>'+(state.mode==='budget'?guide(l):`<div class="summary between">${weight(n)}<b>${money(amount(l))}</b></div>`):screen.querySelector('#tm-value').value?'<small class="warn">Enter a valid amount for 1 g to 99.999 kg.</small>':'';
+ }
+}
+const views={sell,checkout,custom,history,prices,ticket};
+const live=document.createElement('div');
+live.setAttribute('aria-live','polite');
+live.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+root.appendChild(live);
+function render(focus){
+ screen.innerHTML=views[page]();
+ if(focus)screen.querySelector(`[data-act="${focus}"]`)?.focus({preventScroll:true});
+ if(page==='sell'){
+  const l=grouped(state.order).at(-1);
+  live.textContent=(l?names[l[0]]+' '+display(l)+'. ':'')+'Total '+money(total(state.order));
+ }
+}
+screen.addEventListener('input',update);
+screen.addEventListener('click',e=>{
+ const el=e.target.closest('button[data-act]');
+ if(!el||el.disabled)return;
+ const a=el.dataset.act,[type,arg]=a.split('-'),n=Number(arg);
+ let changed=false;
+ if(type==='cash'){
+  screen.querySelector('#tm-cash').value=n/100;update();return;
+ }
+ if(type==='pick'){state.p=n;changed=true}
+ else if(a==='weight'||a==='budget'){state.mode=a;changed=true}
+ else if(type==='add'||a==='insert'){
+  const v=type==='add'?n:customValue();
+  if(!v)return;
+  state.order.push(getLine(v));page='sell';changed=true;
+ }
+ else if(a==='undo'){state.order.pop();changed=true}
+ else if(type==='remove'){
+  const row=grouped(state.order)[n];
+  state.order.splice(row.start,row.count);
+  if(!state.order.length)page='sell';changed=true;
+ }
+ else if(a==='save'){
+  const rates=names.map((_,i)=>read('rate'+i));
+  if(rates.some(v=>v<100||v>999999)){
+   screen.querySelector('#tm-error').textContent='Use prices from ₱1 to ₱9,999.99.';return;
+  }
+  state.rates=rates;page='sell';changed=true;
+ }
+ else if(a==='finish'){
+  const cash=read('cash');
+  if(!state.order.length||cash<total(state.order))return;
+  receipt={items:state.order,cash,time:Date.now(),id:(state.sales[0]?.id||0)+1};
+  state.sales.unshift(receipt);state.order=[];page='ticket';showLast=true;changed=true;
+ }
+ else if(type==='receipt'){receipt=state.sales.find(r=>r.id===n);showLast=false;page='ticket'}
+ else if(a==='g'||a==='kg'){
+  if(a===unit)return;
+  const v=customValue();unit=a;render();
+  if(v)screen.querySelector('#tm-value').value=unit==='kg'?v/1000:v;
+  update();return;
+ }
+ else if(Object.hasOwn(views,a)){page=a;unit='g'}
+ render(e.detail===0?a:null);
+ if(changed)save();
+});
+window.addEventListener('openai:set_globals',e=>{
+ const w=e.detail?.globals?.widgetState;
+ if(w===undefined)return;
+ const next=restore(w);
+ if(JSON.stringify(next)===JSON.stringify(state))return;
+ state=next;page='sell';render();
+});
+render();
+if(globalThis.Tweak){
+ const look={width:403};
+ const phone=root.querySelector('.tm-phone');
+ const tweak=new Tweak({container:phone,onChange:()=>phone.style.width='min(100%,'+look.width+'px)'});
+ tweak.addSlider(look,'width',{min:312,max:440,step:1,unit:'px',label:'Phone width'});
+}
+})();
+</script>

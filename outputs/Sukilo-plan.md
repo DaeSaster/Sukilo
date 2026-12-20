@@ -1,0 +1,217 @@
+# Sukilo | Android implementation plan
+
+**Project reference · 20 December 2026 · Phase 0 environment verification**
+
+Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
+
+**Recommended build:** Kotlin, Jetpack Compose, Room and SQLite in Android Studio. Keep Flutter with Dart available if the course requires it. The product rules and test cases below work with either stack. Only one app will be built.
+
+**Current checkpoint** · The four-screen flow is approved. The name is **Sukilo**. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) use **OK** to confirm an item. Phase 0 checks the local environment and device. Phase 1 creates the first Android debug app.
+
+The local Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and the first publication.
+
+[Open the four-screen design](./Sukilo-four-screens.png)
+
+## 1. What the cashier gets
+
+| Screen | What the cashier does | What the app remembers |
+| --- | --- | --- |
+| Products | Add, rename, reprice or remove a product. Tap Start selling. | Seed the four products once. Show setup on first use, then open Sell on subsequent launches after setup. Removed products stay out of the active list. |
+| Sell | Tap a text-only product tile and a weight or budget. Confirm with **OK**. Repeat or remove any line with **×** before checkout. | Keep the draft, selected product and mode across navigation. Show the running order and total. |
+| Receipt | Check line items, correct the draft, enter cash and see change. Tap Complete sale. | Save once and display a read-only receipt. New sale starts an empty order. |
+| Sales | Choose a date, read the total collected and receipt count, then tap a table row. | Show time, receipt number and total. Returning from a receipt preserves the date and any active sale. |
+
+Use one bottom navigation bar. Keep editing, custom amounts and receipt details within the four screens. If Receipt is opened with no active order, show the last paid receipt or an empty state with Start selling. Until payment succeeds, leaving a sale never marks it paid.
+
+| Starting product | Per kg | ¼ kg | ½ kg | ¾ kg |
+| --- | ---: | ---: | ---: | ---: |
+| Pork | ₱280 | ₱70 | ₱140 | ₱210 |
+| Liver | ₱120 | ₱30 | ₱60 | ₱90 |
+| Intestines | ₱100 | ₱25 | ₱50 | ₱75 |
+| Head | ₱160 | ₱40 | ₱80 | ₱120 |
+
+- **By weight** offers ¼, ½, ¾, 1 and 2 kg plus custom whole grams. Show the peso price under each preset. A second weight tap adds to the first within the pending item. Undo reverses the last weight tap. Confirming starts the next selection from zero.
+- **By budget** uses the same positions for ₱50, ₱100, ₱150, ₱200, ₱500 and a custom peso amount. Display the estimated grams in text. Charge the stated amount. A new budget replaces the pending amount.
+- **Confirmation** shows the pending product, quantity and subtotal beside OK. Custom entry uses the same OK button. Changing product or mode clears a pending selection. Until OK or cancellation, the confirmed total stays unchanged. Pressing OK twice must never add the same pending item twice. Deleting the last line leaves an empty order. Keep checkout disabled for an empty order or while an item is pending.
+- **Checkout** opens receipt review and cash entry. It offers Exact, common bills and manual entry. Disable payment when cash is short. Clear stale cash after any order edit.
+- **First release** covers cash sales and a daily tally. Keep photos, scale integration, printing, sign-in, cloud sync and inventory out of the first release. Add utang later with separate records for balances and repayments so sales and money received remain distinguishable.
+
+## 2. Tool choice and course options
+
+The Android team recommends [Kotlin](https://developer.android.com/kotlin/first) and [Jetpack Compose](https://developer.android.com/compose) for modern native development. This project exercises local data, device lifecycle, testing and packaging on the platform the owner uses. Android Studio already provides the relevant device and SDK tools on this computer.
+
+| Layer | Native Android path | If the class chooses Flutter |
+| --- | --- | --- |
+| Editor and language | Android Studio, Kotlin | Android Studio or VS Code, Dart |
+| Screens | Compose and Material 3 | Flutter Material widgets |
+| Screen state | ViewModel, StateFlow and coroutines | A small controller with ChangeNotifier or the course pattern |
+| Local data | Room over SQLite | SQLite through [sqflite](https://docs.flutter.dev/cookbook/persistence/sqlite) |
+| Build and test | Gradle Wrapper, JUnit, Compose UI tests, Android instrumentation | Flutter SDK, pub, widget and integration tests, Android SDK for APKs |
+
+**Java and VS Code.** Java is useful for reading existing Android apps. The JDK runs the build even when the app is entirely Kotlin. If class requires Java and XML layouts, retain the product rules, SQLite design and acceptance tests and revise the UI and language assignments before scaffolding. VS Code can edit the native source, but Android Studio provides integrated Gradle sync, device management and Compose previews.
+
+**Decision point before phase 1.** Use native Android unless the syllabus or owner selects another path. If Flutter is selected, locate or install one stable [Flutter SDK](https://docs.flutter.dev/install/manual), use its bundled Dart, add its bin directory to the development shell, and run `flutter doctor -v` and `flutter devices`. Resolve Android warnings using the [Flutter Android checklist](https://docs.flutter.dev/platform-integration/android/setup), including the platform version that Flutter requests. Review any new license prompts with the owner. Use `flutter analyze`, `flutter test`, device integration tests and a signed APK build as the equivalent checks. Do not maintain parallel implementations.
+
+## 3. Computer assessment and setup
+
+At the initial inspection on 20 December 2026, the workspace contained the plan, design and preview. The Git repository has since been initialized. No Android project or Gradle wrapper has been generated yet.
+
+| Component | Observed on this PC | Decision |
+| --- | --- | --- |
+| Windows | Windows 11 x64, about 15.3 GiB usable RAM and 173 GiB free on C at inspection | Run one emulator at a time. Prefer the actual phone for final acceptance. |
+| Editors and Git | Android Studio 2026.1.3 configuration, build AI-261.26222.65.2613.15948027, VS Code 1.150.0 and Git 2.51.0 | Reuse the existing installations. |
+| Java | Studio's bundled JBR and javac both reported 25.0.2 | Use this JDK for Gradle and the terminal. Set source and bytecode targets separately. |
+| SDK | Android 17 platform 37.0 revision 2, Build Tools 36.0.0, Platform Tools 37.0.1 | Studio already points at the SDK. Checked android.jar, AAPT2, D8, APK signer and ADB. |
+| Command-line tools | Installed and verified Android SDK Command-line Tools 24.0 during this assessment. Android CLI 1.1.17205650 located the SDK. | Use the SDK's android.exe for package checks. The installed sdkmanager forwards to it. |
+| Devices | Emulator 37.1.11, WHPX acceleration usable. No system image, virtual device or connected phone detected. | Device smoke test remains open. |
+| Flutter | Android Studio contains Dart and Flutter plugin files. No working flutter or dart command found in the checked shell. | Plugins alone do not confirm an SDK. Defer the separate SDK unless selected. |
+| Project dependencies | Google Maven responded for the proposed Android plugin, Compose BOM and Room metadata. No Sukilo app has synced. | Resolve and pin actual dependencies during phase 1. Existing Gradle 8 caches are unrelated. |
+
+### Reproducible setup for the implementing agent
+
+1. Use `C:\Program Files\Android\Android Studio` and `%LOCALAPPDATA%\Android\Sdk`. Check Studio's SDK Manager and project Gradle JDK. The terminal checks used process-local settings. No persistent change to Windows PATH or JAVA_HOME was made.
+2. From the repository root, run `. .\tools\Enter-Sukilo.ps1` or use the equivalent settings below in a fresh PowerShell session. These affect only that session. Use the bundled JDK consistently in Studio and the terminal. See [Android environment variables](https://developer.android.com/tools/variables) and [Java in Android builds](https://developer.android.com/build/jdks).
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:ANDROID_HOME\cmdline-tools\latest\bin;$env:ANDROID_HOME\emulator;$env:Path"
+java.exe -version
+android.exe --no-metrics info
+android.exe --no-metrics sdk list
+adb.exe devices
+emulator.exe -accel-check
+emulator.exe -list-avds
+```
+
+3. In [Device Manager](https://developer.android.com/studio/run/managing-avds), create one small or medium phone using an available stable x86_64 system image compatible with the installed emulator. Prefer API 37. Boot it, check ADB reports a device and confirm boot completion. Test a narrower display and increased text size. Install only required packages and surface new license prompts for the owner.
+4. When the [physical phone](https://developer.android.com/studio/run/device) is available, the owner unlocks it, enables developer options and USB debugging, connects a data cable and approves the computer on the phone. The lead checks `adb.exe devices` and `adb.exe shell getprop ro.build.version.sdk` with one target selected. Use a device-specific selector when multiple devices are present. Do not store device identifiers in project notes. Disable debugging after testing if desired.
+5. The proposed Android Studio project directory is `android/` under this Git root. Inspect it before creating anything. Proposed application ID is `com.sukilo.pos` with a separate `.debug` suffix for test builds. Confirm the release ID before the first live install. Keep this plan and the approved screen design together in `outputs`. The reference image and mock-up sources live in `design`.
+
+### Native dependency baseline
+
+| Part | Proposed selection | Verification |
+| --- | --- | --- |
+| Android platform | Compile and target API 37. Provisional minimum API 26 for built-in date and time support. | Confirm phone API first. If it is older, check library minimums and date desugaring before adjusting. See [Android 17 setup](https://developer.android.com/about/versions/17/setup-sdk). |
+| Build | Android Gradle Plugin 9.3.3, Gradle Wrapper 9.5.0, default Build Tools 36.0.0. JBR 25 for Gradle, Java and Kotlin bytecode target 17. | Check [Studio compatibility](https://developer.android.com/build/releases/about-agp), [AGP 9.3](https://developer.android.com/build/releases/agp-9-3-0-release-notes) and [Gradle JVM support](https://docs.gradle.org/current/userguide/compatibility.html). Verify wrapper checksum and actual JDK. |
+| Kotlin and UI | AGP built-in Kotlin, matching Compose compiler plugin, [Compose BOM 2026.09.00](https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2026.09.00/compose-bom-2026.09.00.pom) candidate, Material 3, Activity Compose, lifecycle runtime and ViewModel Compose, navigation and coroutines. | Follow [built-in Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin) and [Compose setup](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler). Avoid applying a second Kotlin Android plugin. Pin non-BOM dependencies separately. |
+| Storage | Room 2.8.5 candidate, runtime, compiler through compatible KSP2, Room schema exports and migration tests. | Confirm [Room releases](https://developer.android.com/jetpack/androidx/releases/room). Run code generation and an actual database test. |
+| Tests | JUnit, coroutines test, AndroidX Test runner, Room testing, Compose UI test JUnit and debug test manifest. | Resolve from Google Maven and Maven Central. Keep test dependencies out of release builds. |
+
+**Compatibility decision.** The December BOM selects UI 1.13.1, whose AAR metadata requires compile SDK 37.1. The installed toolchain targets 37.0. Start with the September BOM selecting UI 1.12.1 and Material 3 1.4.0. The first sync should test AGP's built-in Kotlin 2.2.10, the matching Compose compiler, KSP 2.3.16, Activity Compose 1.13.0, Lifecycle 2.10.0 and Navigation Compose 2.9.7. These are candidates pending dependency resolution. Run `.\gradlew.bat :app:checkDebugAarMetadata` early to catch transitive requirements.
+
+The lead owns `gradle/libs.versions.toml`, build scripts, wrapper and manifest. Freeze the resolved versions after a green sync, compile, lint and launch. If a dependency requires a different SDK or Kotlin version, check its published requirements, change one compatible set and record why. No separate system Gradle, native C++ toolkit, server or Firebase is planned.
+
+## 4. Architecture and business rules
+
+Start with one app module and a single activity. Keep pricing independent of Android so it can be tested quickly. Follow [Android's architecture recommendations](https://developer.android.com/topic/architecture/recommendations). A tap goes to a ViewModel, which calls an order or product operation. The repository updates Room. The screen observes the resulting state and redraws. Screens do not calculate totals or write SQL. Use constructor injection and a small app-level container.
+
+| Area | Responsibility |
+| --- | --- |
+| `app`, `navigation`, `ui/theme` | App wiring, four destinations, common components and theme. Only pass IDs between screens. |
+| `domain` | Money, weights, pricing, grouping, payment and validation rules. No database or Android imports. |
+| `data/local`, `data/repository` | Room schema, transactions, draft recovery, product and sales queries. |
+| `feature/products`, `feature/sell`, `feature/receipt`, `feature/sales` | Each feature owns its screen, state, actions and ViewModel. |
+| `backup`, `test`, `androidTest` | Explicit backup and recovery, local calculation tests and device tests. |
+
+### Data to preserve
+
+| Record | Fields and invariants |
+| --- | --- |
+| Product | Stable ID, display name, price per kg in centavos, active flag. Reject blank names, duplicate active names after trimming and case normalization, and nonpositive prices. Archive when removed. |
+| App settings | Setup and seed flags, selected product and mode, business time zone. Use the phone's zone at first setup, then preserve it. |
+| Draft and pending item | Store a unique order ID and revision. Persist a separate line ID, position, product ID, name, rate snapshot, mode and exact input for every OK. Keep the unconfirmed selection and its undo history separate from payable lines. |
+| Receipt | Unique sequential receipt number, unique source draft ID, paid timestamp, business date, time zone, total, cash received and change in centavos. |
+| Receipt line | Receipt ID, line position, product ID, original name and rate, mode, measured grams or budget centavos, optional estimated grams, final charge. Never join to today's prices to rebuild history. |
+
+Use 64-bit integer centavos and grams. Parse currency exactly with up to two decimal places. Reject empty, negative, malformed or overflowing amounts before changing the order. Initial limits proposed for practice are ₱1–₱9,999.99 per kg and 1–99,999 g per input. Require a positive charge. Validate custom budgets against the weight limits.
+
+- **Weight** combines taps only within the same unconfirmed selection. Each press of OK creates an independent removable line, even for repeated products. Multiply the combined grams by centavos per kg, divide by 1,000 and round half up once per line. Undo affects the pending weight only. Removing a confirmed item deletes that single draft line and clears stale cash input.
+- **Budget** preserves each entered amount separately. Estimate grams by multiplying budget centavos by 1,000 and dividing by the rate, rounding to the nearest gram. ₱100 of pork displays about 357 g. Repricing 357 g would incorrectly charge ₱99.96.
+- **Payment** sums line charges. For a short payment show the difference still due. Otherwise show cash minus total. Disable repeated submission immediately. Within one Room transaction, re-read the draft and revision, validate payment, insert the receipt and snapshots, then clear that draft. A retry with the same ID returns the original receipt. On failure keep the draft and show a retry action.
+- **History** uses the stored business date at payment. Index by date and time and show newest first. Count paid receipts once and sum charged totals. Neither change nor unfinished orders count as sales. A day with no sales shows ₱0 and zero receipts.
+- **Corrections** are allowed on the draft. The initial paid receipt is read-only. Before replacing any real record book, decide how to handle mistakes after payment. A confirmed void with a reason and an audit trail is a possible later feature.
+
+## 5. Agent orchestration
+
+**Codex leads and implements the work.** The owner can learn by following each demonstration. The owner is only needed for personal device controls, licensing decisions, signing-key custody and business decisions. The plan uses one lead and up to three workers at a time. When fewer workers are available, run the same tasks sequentially.
+
+The lead owns shared interfaces, navigation, theme, Gradle, manifest, integrations, release steps and these notes. A and B work in separate areas after the lead agrees their inputs and outputs. C checks the work independently and owns cross-feature tests. A and B write their own focused tests. No two agents change the same file in a phase.
+
+| Phase | Agent A | Agent B | Agent C | Lead's completion check |
+| --- | --- | --- | --- | --- |
+| 0 · Environment | Check SDK, JDK and CLI | Check dependency compatibility | Verify emulator and phone readiness | Record the actual usable target and remaining gaps. Computer checks completed. Device check pending. |
+| 1 · Foundation | Define domain values and validation | Sketch Room records and repository operations | Write independent examples from section 6 | Lead creates one Compose project on a topic branch, agrees on interfaces and wires a blank screen. Sync, build and launch on one target. |
+| 2 · Pricing and storage | Implement pricing, OK, Undo, removal and change | Build Room v1, seed once, archive and persist drafts | Run numeric, invalid input and database reopening tests | Integrate with real storage. Verify no sample sales and no accidental reseeding. |
+| 3 · Products and Sell | Build product list and edit form | Build text tiles, weight, budget, custom input, pending preview, explicit OK and removable order lines | Exercise touch targets, keyboard, large text and rapid taps | Complete a mixed draft through the UI. Navigation and restart preserve it. |
+| 4 · Receipt and Sales | Implement checkout transaction, history queries and duplicate protection | Build payment, paid receipt and sales table against agreed interfaces | Test short cash, double taps, failed writes and midnight | A paid order appears exactly once. Repricing and archiving leave its receipt unchanged. |
+| 5 · Recovery | Validate migrations, draft ordering and process recovery | Implement user-controlled backup, validation and import | Test airplane mode, interrupted writes, corrupt import and signed update on test data | Verify a restore to a separate test install with matching receipts, totals and next number. |
+| 6 · Delivery | Fix verified calculation or storage defects | Fix verified accessibility or UI defects | Independently rerun the acceptance suite on the phone | Lead builds and verifies a signed APK, tests an in-place update and records install and recovery instructions. |
+
+### How each handoff works
+
+1. **Before dispatch**, the lead gives each worker the phase, expected input and output, exact files it may edit, tests and explicit exclusions. Freeze the data contracts before parallel implementation.
+2. **During work**, UI agents can use in-memory test data until storage is ready. Keep demo records out of release data. A worker requesting a shared interface change sends it to the lead. Run dependent tasks in order and serialize emulator operations.
+3. **Return report** includes changed paths, tests run and outcomes, failures, assumptions and follow-up requests. An unrun test is marked pending.
+4. **Integrate** the domain and storage work before UI wiring. The lead reviews the combined diff, runs the relevant tests and shows one end-to-end demonstration. Failed checks return to their owner.
+5. **Checkpoint** the passing version locally with the phase, build versions, proof of checks and next task. Update the plan in the project docs. No remote push or public distribution is part of this plan.
+
+### Course practice at each milestone
+
+| Phase | Short demonstration |
+| --- | --- |
+| 0 | Identify what the IDE, JDK, Android SDK, Gradle and emulator each do. |
+| 1 | Trace a screen from the activity to a Compose function. Find one dependency in the version catalog. |
+| 2 | Predict the charge for two quarter-kilo taps at ₱100.02/kg. Compare it to the automated test. |
+| 3 | Follow a tap through the ViewModel and repository and explain why the UI updates. |
+| 4 | Trace what happens if the cashier hits Complete sale twice. Compare a receipt snapshot with the current product. |
+| 5 | Force-stop a test build, reopen it and explain the difference between UI state and saved data. |
+| 6 | Compare debug and release IDs, explain signing and install a verified update. |
+
+## 6. Acceptance checks
+
+Run these with disposable data. The earlier mock-up illustrates the interaction. Android tests remain pending until the app exists.
+
+| ID | Action | Expected result |
+| --- | --- | --- |
+| A01 | Clean install, remove a product, close and reopen | Four starting products and zero receipts on first run. Removed product stays hidden. |
+| A02 | Pork → 1 kg → ½ kg → Undo → OK | Preview ₱420, then ₱280. Only OK adds a 1 kg line for ₱280. |
+| A03 | Intestines ¾ kg → OK, Head ¼ kg → OK | ₱75 plus ₱40 gives ₱115. |
+| A04 | Pork → By budget → ₱100 → OK, Liver → By weight → ½ kg → OK | About 357 g of pork charged at exactly ₱100, plus ₱60 liver. Total ₱160. |
+| A05 | Enter ₱150, then ₱200 for A04 | ₱10 still due and completion blocked, then ₱40 change. Exact cash gives zero change. |
+| A06 | Complete A04 twice rapidly, restart and open Sales | Only one receipt. Daily total increases by ₱160 and count by one. |
+| A07 | Rename Pork and change the price to ₱300/kg, then reopen A04 | Prior receipt still says Pork at ₱280/kg. A new half kilo costs ₱150. |
+| A08 | At ₱100.02/kg, tap ¼ kg twice before OK | First tap is ₱25.01. Combined ½ kg is ₱50.01 after one rounding step. |
+| A09 | Enter 675 g at ₱280/kg, then try zero, negative or incomplete input | ₱189 for the valid item. Bad entries leave the draft unchanged. |
+| A10 | Start a draft, scroll history, rotate, force-stop, reopen offline | Draft and history survive. No network is needed. |
+| A11 | Simulate a write failure before commit and an interruption just after commit | First case retains a retryable draft. Second case recovers one receipt without double counting. |
+| A12 | Finish one sale before midnight and another just after, then change device zone | Each appears on its original business date. Empty days show zero. |
+| A13 | Back up, restore to a separate test installation, attempt a corrupt import, then test an upgrade | All totals and receipt IDs match. Bad data leaves existing records intact. The next receipt ID is unique. |
+| A14 | Confirm ₱100 of pork. Select ½ kg liver, then OK. Remove only liver with ×. | ₱100 before OK, ₱160 after OK and ₱100 after removal. Checkout shows only pork. |
+| A15 | Confirm the same product twice as separate items. Remove one and then the other. | Two independently removable lines. The final removal returns the total to zero and disables checkout. |
+| A16 | Change product or mode before OK, then enter a custom weight and double-tap OK. | No charge for the abandoned choice. Just one line for the new weight. |
+
+### Verification and release
+
+From the future project root, the lead runs the [Gradle Wrapper](https://developer.android.com/build/building-cmdline) with the configured JDK. Run the device suite against an emulator first, then a disposable debug installation on the phone.
+
+```powershell
+.\gradlew.bat --version
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
+
+- **Offline data.** Keep business data in app-private storage. Inspect the merged manifest for unnecessary permissions. Configure [Android backup rules](https://developer.android.com/identity/data/autobackup) to exclude automatic cloud backup of the register. Verify the intended behavior on the actual device.
+- **Recovery.** Provide a dated, versioned local export through the [system file picker](https://developer.android.com/training/data-storage/shared/documents-files). Include products, settings, draft, receipts, lines and sequence state. Treat exported files as private. Validate schema, totals, line references and IDs before import. Show a preview and require explicit confirmation before replacement. Test on disposable records first. Use [Room migrations](https://developer.android.com/training/data-storage/room/migrating-db-versions) and never erase live data to resolve a schema change.
+- **Release.** Keep signing material outside the repository and chat. The owner keeps a protected backup of the release key. Configure [release signing](https://developer.android.com/studio/publish/app-signing), run `.\gradlew.bat :app:assembleRelease`, verify the APK signature with apksigner and record the checksum, application ID and version. Use the same signing identity and a higher version code for upgrades. Test over a prior signed test build without uninstalling it.
+- **Before live use.** Test the four screens on the owner's phone with airplane mode enabled. Verify a backup independently, compare one trial day's totals against the existing tally and agree how to correct paid mistakes. Keep the existing tally during the trial.
+
+## 7. Current checkpoint
+
+- [x] Four-screen design, starting prices, cash workflow and original arithmetic examples recorded.
+- [x] Local workspace and Android tooling assessed. SDK command-line package installed and verified.
+- [x] Agent responsibilities, handoff order, dependency candidates and acceptance examples documented.
+- [ ] Confirm the available test device and course constraints before the first app build.
+- [ ] Create the app, sync dependencies, run automated and physical-device tests, and sign a verified release.
+
+**Resume instruction for Codex** · Read this plan, the UI discussion and the linked mock-up. Use this repository as the working copy. Read the [workflow guide](Sukilo-GitHub-workflow.md), check the current phase and preserve the approved four-screen flow. Use OK for both preset and custom entries. Report actual test outcomes and distinguish them from future checks.
