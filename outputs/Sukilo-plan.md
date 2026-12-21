@@ -1,16 +1,16 @@
 # Sukilo | Android implementation plan
 
-**Project reference · 20 December 2026 · Phase 1 Android foundation**
+**Project reference · Android 0.2.0-debug · Cash register QA**
 
 Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
 
 **Recommended build:** Kotlin, Jetpack Compose, Room and SQLite in Android Studio. Keep Flutter with Dart available if the course requires it. The product rules and test cases below work with either stack. Only one app will be built.
 
-**Current checkpoint** · The four-screen interaction is agreed. Visual styling remains a draft. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) use **OK** to confirm an item. The first Android build is a launch preview only. The owner's phone has not been tested.
+**Current checkpoint** · Products, Sell, Receipt and Sales now work offline in English. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) remain draft references. Use the [QA checklist](Sukilo-device-check.md) for the native app. Physical phone testing is pending.
 
 The public Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and publication. Leave draft screenshots and preview links off the README.
 
-Track Phase 1 in the [Android foundation milestone](https://github.com/DaeSaster/Sukilo/milestone/1). Start with [#1, the first debug build](https://github.com/DaeSaster/Sukilo/issues/1). The [issue workflow](Sukilo-GitHub-workflow.md#from-issue-to-pull-request) explains dependencies and how to link each PR to its acceptance criteria.
+See the [Android foundation](https://github.com/DaeSaster/Sukilo/milestone/1) and [cash register](https://github.com/DaeSaster/Sukilo/milestone/2) milestones. Follow the [issue workflow](Sukilo-GitHub-workflow.md#from-issue-to-pull-request) for QA findings.
 
 [Open the four-screen design](./Sukilo-four-screens.png)
 
@@ -226,13 +226,15 @@ From the future project root, the lead runs the [Gradle Wrapper](https://develop
 - [x] Agent responsibilities, handoff order, dependency candidates and acceptance examples documented.
 - [x] Verify a usable emulator and Gradle runtime. Use Kotlin and Compose by default unless course requirements change.
 - [x] Phase 1, issue #1 · Create the project under `android/`, verify the wrapper, resolve dependencies, run metadata checks, build the first debug APK and launch it on `Sukilo_API_37`.
-- [ ] Complete the rest of Phase 1. Use issue #2 for input validation, #3 for storage contracts and #4 for Android CI.
+- [x] Validate inputs (#2), define [storage contracts](Sukilo-storage.md) (#3) and run Android CI (#4).
+- [x] Implement payment and draft recovery (#6), four screens and motion (#7), and verified backup and restore (#8).
+- [x] Run eight JVM tests and five API 37 emulator tests. Exercise 320 dp width and 130% text with a fractional order and cash change. Keep captures local.
 - [ ] Check the owner's physical phone API before finalizing minimum support.
-- [ ] Complete the remaining feature phases, run automated and physical-device tests, and sign a verified release.
+- [ ] Check the file picker and backup transfer between devices with sample data, test physical-device performance and verify release signing before live use. Defer debt and credit tracking.
 
 ### Issue #1 verification
 
-The `build/1-android-foundation` branch adds the first preview. Open `android/` in Android Studio. See the [build instructions](../README.md#run-the-android-preview) and [phone checklist](Sukilo-device-check.md). The phone check is still pending.
+The `build/1-android-foundation` branch added the first preview. This historical record covers 0.1.0 only. See the [build instructions](../README.md#run-the-android-app) and [phone checklist](Sukilo-device-check.md) for the current version.
 
 | Check | Result |
 | --- | --- |
