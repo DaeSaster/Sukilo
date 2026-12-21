@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Sukilo</string>
-    <string name="daybook">MARKET DAYBOOK</string>
-    <string name="preview_title">Android preview</string>
-    <string name="preview_detail">This test build runs offline.\nIt does not record sales.</string>
 </resources>
