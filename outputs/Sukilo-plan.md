@@ -1,29 +1,30 @@
 # Sukilo | Android implementation plan
 
-**Project reference · Android 0.2.1-debug · Cash register QA**
+**Project reference · Android 0.3.0-debug · Cash register QA**
 
 Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
 
 **Recommended build:** Kotlin, Jetpack Compose, Room and SQLite in Android Studio. Keep Flutter with Dart available if the course requires it. The product rules and test cases below work with either stack. Only one app will be built.
 
-**Current checkpoint** · Products, Sell, Receipt and Sales now work offline in English. The [market daybook design](./Sukilo-UI-direction.md) and [interactive mock-up](./Sukilo-preview.html) remain draft references. Use the [QA checklist](Sukilo-device-check.md) for the native app. Physical phone testing is pending.
+**Current checkpoint** · A fresh launch opens Overview. Products, Sell and Sales complete the tab bar. Checkout and paid receipts open as detail screens. The [QA checklist](Sukilo-device-check.md) covers the native app. Physical phone testing is pending.
 
 The public Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and publication. Leave draft screenshots and preview links off the README.
 
 See the [Android foundation](https://github.com/DaeSaster/Sukilo/milestone/1) and [cash register](https://github.com/DaeSaster/Sukilo/milestone/2) milestones. Follow the [issue workflow](Sukilo-GitHub-workflow.md#from-issue-to-pull-request) for QA findings.
 
-[Open the four-screen design](./Sukilo-four-screens.png)
+[Original four-screen concept (superseded)](./Sukilo-four-screens.png)
 
 ## 1. What the cashier gets
 
 | Screen | What the cashier does | What the app remembers |
 | --- | --- | --- |
-| Products | Add, rename, reprice or remove a product. Tap Start selling. | Seed the four products once. Show setup on first use, then open Sell on subsequent launches after setup. Removed products stay out of the active list. |
+| Overview | Check sales so far, receipt count, average and sales by product. | Resume an unfinished order or open the latest receipt. |
+| Products | Add, rename, reprice or remove a product. Tap Start selling. | Seed the four products once. Removed products stay out of the active list. |
 | Sell | Tap a text-only product tile and a weight or budget. Confirm with **OK**. Repeat or remove any line with **×** before checkout. | Keep the draft, selected product and mode across navigation. Show the running order and total. |
-| Receipt | Check line items, correct the draft, enter cash and see change. Tap Complete sale. | Save once and display a read-only receipt. New sale starts an empty order. |
+| Receipt | Check line items, use Edit order to return to Sell for corrections, enter cash and see change. Tap Complete sale. | Save once and display a read-only receipt. New sale starts an empty order. |
 | Sales | Choose a date, read the total collected and receipt count, then tap a table row. | Show time, receipt number and total. Returning from a receipt preserves the date and any active sale. |
 
-Use one bottom navigation bar. Keep editing, custom amounts and receipt details within the four screens. If Receipt is opened with no active order, show the last paid receipt or an empty state with Start selling. Until payment succeeds, leaving a sale never marks it paid.
+Only Sell can remove items. Checkout opens from a confirmed order. Leaving an unpaid sale keeps the draft. A receipt opened from Sales returns to the same date.
 
 | Starting product | Per kg | ¼ kg | ½ kg | ¾ kg |
 | --- | ---: | ---: | ---: | ---: |
@@ -32,10 +33,10 @@ Use one bottom navigation bar. Keep editing, custom amounts and receipt details 
 | Intestines | ₱100 | ₱25 | ₱50 | ₱75 |
 | Head | ₱160 | ₱40 | ₱80 | ₱120 |
 
-- **By weight** offers ¼, ½, ¾, 1 and 2 kg plus custom whole grams. Show the peso price under each preset. A second weight tap adds to the first within the pending item. Undo reverses the last weight tap. Confirming starts the next selection from zero.
+- **By weight** offers ¼, ½, ¾, 1 and 2 kg plus custom kilograms with up to three decimal places. Show the peso price under each preset. A second weight tap adds to the first within the pending item. Undo reverses the last weight tap. Confirming starts the next selection from zero.
 - **By budget** uses the same positions for ₱50, ₱100, ₱150, ₱200, ₱500 and a custom peso amount. Display the estimated grams in text. Charge the stated amount. A new budget replaces the pending amount.
 - **Confirmation** shows the pending product, quantity and subtotal beside OK. Custom entry uses the same OK button. Changing product or mode clears a pending selection. Until OK or cancellation, the confirmed total stays unchanged. Pressing OK twice must never add the same pending item twice. Deleting the last line leaves an empty order. Keep checkout disabled for an empty order or while an item is pending.
-- **Checkout** opens receipt review and cash entry. It offers Exact, common bills and manual entry. Disable payment when cash is short. Clear stale cash after any order edit.
+- **Checkout** opens receipt review and cash entry. It offers Exact, ₱500, ₱1,000 and a Custom keypad. Disable payment when cash is short. Clear stale cash after any order edit.
 - **First release** covers cash sales and a daily tally. Keep photos, scale integration, printing, sign-in, cloud sync and inventory out of the first release. Add utang later with separate records for balances and repayments so sales and money received remain distinguishable.
 
 ## 2. Tool choice and course options
@@ -244,4 +245,4 @@ The `build/1-android-foundation` branch added the first preview. This historical
 | Instrumentation | One test passed on API 37. It checks the launch screen and preview notice across activity recreation. Pinning Espresso 3.7.0 fixed the earlier Android 17 input failure with transitive Espresso 3.5.0. |
 | Emulator checks | Cold launches passed at 1080 × 2400, again in airplane mode with Wi-Fi off, and at 720 × 1520 with 130% text. The original display, text and connectivity settings were restored. Screenshots remain local. |
 
-**Resume instruction for Codex** · Read this plan, the UI discussion and the linked mock-up. Use this repository as the working copy. Read the [workflow guide](Sukilo-GitHub-workflow.md), check the current phase and preserve the approved four-screen flow. Use OK for both preset and custom entries. Report actual test outcomes and distinguish them from future checks.
+**Resume instruction for Codex** · Read this plan and the current device checklist. Earlier mock-ups are historical. Use this repository as the working copy. Read the [workflow guide](Sukilo-GitHub-workflow.md), check the current phase and preserve the approved four-screen flow. Use OK for both preset and custom entries. Report actual test outcomes and distinguish them from future checks.
