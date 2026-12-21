@@ -3,25 +3,25 @@ package com.sukilo.pos
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.*
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import java.io.ByteArrayOutputStream
 
-data class Destination(val page: Page, val receipt: Long? = null)
+data class Destination(val page: Page, val receipt: Long? = null, val origin: Page? = null) {
+    val tab: Page get() = if (page == Page.RECEIPT) origin ?: Page.SELL else page
+}
 enum class Picker { EXPORT, IMPORT }
 data class RestorePreview(val bytes: ByteArray, val data: Register)
 
 class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     private val store = RegisterStore(app)
-    private val setup = app.getSharedPreferences("setup", 0)
     private val resolver = app.contentResolver
     private val commands = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     val messages = Channel<String>(Channel.CONFLATED)
     var state by mutableStateOf<Register?>(null)
         private set
-    var destination by mutableStateOf(Destination(Page.PRODUCTS))
+    var destination by mutableStateOf(Destination(Page.OVERVIEW))
         private set
     var busy by mutableStateOf(true)
         private set
@@ -71,12 +71,8 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
             } else {
                 val current = state
                 if (current == null) {
-                    val saved = store.load()
-                    state = saved
-                    if (saved.draft.lines.isNotEmpty() || saved.draft.taps.isNotEmpty() ||
-                        (saved.products.isNotEmpty() && setup.getBoolean("selling", false))) {
-                        destination = Destination(Page.SELL)
-                    }
+                    // A fresh launch offers to resume the draft from Overview.
+                    state = store.load()
                 } else {
                     store.save(current)
                 }
@@ -98,7 +94,7 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
 
     override fun go(page: Page) {
         val current = active ?: return
-        if (page == Page.SELL) setup.edit { putBoolean("selling", true) }
+        if (page == Page.RECEIPT && current.draft.lines.isEmpty()) return
         if (page == Page.RECEIPT && current.draft.taps.isNotEmpty()) {
             hint("Confirm the item or undo the selection first.")
             destination = Destination(Page.SELL)
@@ -108,9 +104,9 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     }
 
     fun back() {
-        if (destination.receipt != null) go(Page.SALES)
+        if (destination.receipt != null) go(destination.origin ?: Page.SALES)
         else if (destination.page == Page.RECEIPT) go(Page.SELL)
-        else go(Page.PRODUCTS)
+        else go(Page.OVERVIEW)
     }
 
     override fun saveProduct(id: Long?, name: String, rate: Long) {
@@ -160,7 +156,7 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
         val taps = if (replace || draft.mode == Mode.BUDGET) listOf(value) else draft.taps + value
         val next = draft.copy(taps = taps)
         if (taps.size > 1000 || preview(current.copy(draft = next)) == null) {
-            return hint("Choose a quantity between 1 g and 99,999 g with a positive price.")
+            return hint("Choose 0.001 to 99.999 kg with a positive price.")
         }
         update(current, next)
     }
@@ -179,6 +175,7 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     }
 
     override fun remove(id: Long) {
+        if (destination.page != Page.SELL) return
         val current = active ?: return
         val draft = current.draft
         if (draft.lines.none { it.id == id }) return
@@ -212,7 +209,11 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     }
 
     override fun openReceipt(number: Long) {
-        if (active?.receipts?.any { it.number == number } == true) destination = Destination(Page.RECEIPT, number)
+        val origin = destination.page
+        if (origin != Page.SALES && origin != Page.OVERVIEW) return
+        if (active?.receipts?.any { it.number == number } == true) {
+            destination = Destination(Page.RECEIPT, number, origin)
+        }
     }
 
     override fun newSale() = go(Page.SELL)

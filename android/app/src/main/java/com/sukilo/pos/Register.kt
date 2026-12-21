@@ -24,7 +24,7 @@ data class Receipt(val number: Long, val time: Long, val date: String, val lines
     val change: Long get() = cash - total
 }
 data class Register(val products: List<Product>, val draft: Draft, val receipts: List<Receipt>, val zone: String)
-enum class Page { PRODUCTS, SELL, RECEIPT, SALES }
+enum class Page { OVERVIEW, PRODUCTS, SELL, RECEIPT, SALES }
 
 interface Actions {
     fun go(page: Page)

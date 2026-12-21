@@ -3,74 +3,31 @@ package com.sukilo.pos
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Rule = Color(0xFFD3C6B0)
-private val Removal = Color(0xFFA42E35)
-
-@Composable
-fun MarketTabs(sales: Boolean, actions: Actions) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp)
-            .selectableGroup().height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        listOf(Page.PRODUCTS, Page.SALES).forEach { page ->
-            val active = sales == (page == Page.SALES)
-            val shape = RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp)
-            Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
-                    .background(Rule, shape).padding(start = 1.dp, end = 1.dp, top = 1.dp)
-                    .clip(shape).background(if (active) Paper else Blush)
-                    .selectable(active, role = Role.Tab) { if (!active) actions.go(page) }
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    if (page == Page.PRODUCTS) "PRICE LIST" else "SALES LOG",
-                    color = if (active) Green else Ink,
-                    fontFamily = Mono,
-                    fontSize = 13.sp,
-                    letterSpacing = 1.sp,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun ProductsScreen(register: Register, actions: Actions) {
     val products = register.products
-    val hasOrder = register.draft.lines.isNotEmpty()
+    val hasOrder = register.draft.lines.isNotEmpty() || register.draft.taps.isNotEmpty()
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     val current = products.find { it.id == editing }
@@ -83,68 +40,56 @@ fun ProductsScreen(register: Register, actions: Actions) {
     Column(Modifier.fillMaxSize().background(Cream)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             MarketHeader("Products")
-            MarketTabs(sales = false, actions)
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                    .background(Paper, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-            ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).panel()) {
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().background(Lilac).padding(horizontal = 13.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         if (products.size == 1) "1 product" else "${products.size} products",
-                        modifier = Modifier.weight(1f),
-                        color = Green,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                     )
                     Row(
-                        Modifier.widthIn(max = 156.dp).heightIn(min = 48.dp)
-                            .clip(CircleShape).background(Blush).border(1.dp, Ink, CircleShape)
+                        Modifier.widthIn(max = 148.dp).heightIn(min = 48.dp)
                             .clickable(role = Role.Button) { adding = true }
-                            .padding(horizontal = 13.dp, vertical = 6.dp),
+                            .padding(vertical = 5.dp).panel(radius = 9.dp, raised = false)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("+", color = Ink, fontSize = 20.sp)
-                        Spacer(Modifier.width(5.dp))
+                        Text("+", color = Ink, fontSize = 18.sp)
+                        Spacer(Modifier.width(6.dp))
                         Text("Add product", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
+                HorizontalDivider(color = Outline)
                 if (products.isEmpty()) {
-                    Text(
-                        "Add your first product and price per kg to start selling.",
-                        modifier = Modifier.padding(vertical = 24.dp),
-                        color = Ink,
-                    )
+                    Text("Add your first product and price per kg to start selling.", Modifier.padding(20.dp), color = Ink)
                 } else {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp, end = 56.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("PRODUCT NAME", Modifier.weight(1f), fontFamily = Mono, fontSize = 12.sp)
-                        Text("PRICE / KG", Modifier.weight(1f), fontFamily = Mono,
-                            fontSize = 12.sp, textAlign = TextAlign.End)
-                    }
-                    Column(Modifier.animateContentSize()) {
-                        products.forEach { product ->
+                    Column(Modifier.padding(horizontal = 14.dp).animateContentSize()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, end = 44.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("PRODUCT NAME", Modifier.weight(1f), fontFamily = Mono, fontSize = 12.sp)
+                            Text("PRICE / KG", Modifier.weight(1f), fontFamily = Mono,
+                                fontSize = 12.sp, textAlign = TextAlign.End)
+                        }
+                        HorizontalDivider(color = Outline.copy(alpha = .28f))
+                        products.forEachIndexed { i, product ->
                             key(product.id) {
-                                HorizontalDivider(color = Rule)
+                                if (i > 0) DashedRule()
                                 ProductRow(product) { editing = product.id }
                             }
                         }
                     }
                 }
-                HorizontalDivider(color = Rule)
             }
         }
         ActionButton(
             if (hasOrder) "Back to order" else "Start selling",
             onClick = { actions.go(Page.SELL) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                .background(Paper).padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             enabled = products.isNotEmpty() || hasOrder,
         )
     }
@@ -155,24 +100,30 @@ private fun ProductRow(product: Product, onEdit: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(role = Role.Button, onClick = onEdit)
             .semantics { contentDescription = "Edit ${product.name}" }.padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(product.name, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text(money(product.rate), color = Ink, fontFamily = Mono, fontSize = 17.sp)
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(38.dp).border(1.dp, Rule, CircleShape).padding(10.dp)) {
-                val unit = size.width / 20
-                drawPath(Path().apply {
-                    moveTo(2 * unit, 18 * unit)
-                    lineTo(3 * unit, 13 * unit)
-                    lineTo(14 * unit, 2 * unit)
-                    lineTo(18 * unit, 6 * unit)
-                    lineTo(7 * unit, 17 * unit)
-                    close()
-                }, color = Green, style = Stroke(width = 1.7.dp.toPx()))
-                drawLine(Green, Offset(11 * unit, 5 * unit), Offset(15 * unit, 9 * unit), 1.7.dp.toPx())
+        val price = money(product.rate)
+        if (LocalDensity.current.fontScale > 1.45f) {
+            Column(Modifier.weight(1f)) {
+                Text(product.name, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("$price / kg", color = Muted, fontSize = 14.sp)
             }
+        } else {
+            Text(product.name, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(price, color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        }
+        Canvas(Modifier.size(34.dp).panel(radius = 9.dp, raised = false).padding(9.dp)) {
+            val unit = size.width / 20
+            drawPath(Path().apply {
+                moveTo(2 * unit, 18 * unit)
+                lineTo(3 * unit, 13 * unit)
+                lineTo(14 * unit, 2 * unit)
+                lineTo(18 * unit, 6 * unit)
+                lineTo(7 * unit, 17 * unit)
+                close()
+            }, color = Ink, style = Stroke(width = 1.5.dp.toPx()))
+            drawLine(Ink, Offset(11 * unit, 5 * unit), Offset(15 * unit, 9 * unit), 1.5.dp.toPx())
         }
     }
 }
@@ -192,75 +143,39 @@ private fun ProductEditor(
     val nameError = when {
         trimmed.isBlank() && name.isNotEmpty() -> "Enter a product name."
         trimmed.length > 80 -> "Use up to 80 characters."
-        products.any { it.id != current?.id && it.name.trim().equals(trimmed, ignoreCase = true) } ->
-            "That product already exists."
+        trimmed.any(Char::isISOControl) -> "Use a single line for the product name."
+        products.any { it.id != current?.id && it.name.lowercase() == trimmed.lowercase() } ->
+            "$trimmed is already in your price list."
         else -> null
     }
-    val rateOk = rate != null && rate in 100L..999999L
+    val rateOk = rate != null && rate in 100L..999_999L
     if (removing && current != null) {
-        AlertDialog(
-            onDismissRequest = { removing = false },
-            title = { Text("Remove product?") },
-            text = {
-                Text(
-                    "${current.name} will no longer appear in Sell. Confirmed items and paid receipts stay unchanged.",
-                    Modifier.verticalScroll(rememberScrollState()),
-                )
-            },
-            containerColor = Paper,
-            confirmButton = {
-                TextButton(onClick = { actions.archive(current.id); dismiss() }) {
-                    Text("Remove", color = Removal)
-                }
-            },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text("Keep") } },
-        )
+        EditorDialog(
+            title = "Remove product?", confirm = "Remove", cancel = "Keep", danger = true,
+            dismiss = { removing = false },
+            accept = { actions.archive(current.id); dismiss() },
+        ) {
+            Text("${current.name} will disappear from Sell. Items already in the order and paid receipts keep their names and prices.")
+        }
         return
     }
-    AlertDialog(
-        onDismissRequest = dismiss,
-        containerColor = Paper,
-        title = { Text(if (current == null) "Add product" else "Edit product", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Product name") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    singleLine = true,
-                    isError = nameError != null,
-                )
-                if (nameError != null) Text(nameError, color = Removal)
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it },
-                    label = { Text("Price per kg (₱)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    isError = amount.isNotEmpty() && !rateOk,
-                )
-                if (amount.isNotEmpty() && !rateOk) {
-                    Text("Enter ₱1 to ₱9,999.99 with up to two decimal places.", color = Removal)
-                }
-                if (current != null) {
-                    Text("Changes apply to new items only.")
-                    TextButton(onClick = { removing = true }) { Text("Remove product", color = Removal) }
-                }
+    EditorDialog(
+        title = if (current == null) "Add product" else "Edit product",
+        confirm = "Save product", dismiss = dismiss,
+        enabled = trimmed.isNotEmpty() && nameError == null && rateOk,
+        accept = {
+            if (rate != null) {
+                actions.saveProduct(current?.id, trimmed, rate)
+                dismiss()
             }
         },
-        confirmButton = {
-            Button(
-                enabled = trimmed.isNotEmpty() && nameError == null && rateOk,
-                onClick = {
-                    if (rate != null) {
-                        actions.saveProduct(current?.id, trimmed, rate)
-                        dismiss()
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Paper),
-            ) { Text("Save product") }
-        },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
-    )
+    ) {
+        EditorField("Product name", "productName", name, { name = it }, error = nameError)
+        EditorField("Price per kg", "productRate", amount, { amount = it }, unit = "₱ / kg",
+            error = if (amount.isNotEmpty() && !rateOk) "Enter ₱1 to ₱9,999.99 with up to two decimal places." else null)
+        if (current != null) {
+            Text("Changes apply to new items only.", color = Ink, fontSize = 13.sp)
+            TextButton(onClick = { removing = true }) { Text("Remove product", color = Berry) }
+        }
+    }
 }
