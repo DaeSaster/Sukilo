@@ -1,13 +1,14 @@
 # Sukilo · Cash register QA
 
-**0.2.0-debug · Android 8.0 or newer · English · Cash only**
+**0.2.1-debug · Android 8.0 or newer · English · Cash only**
 
 Use sample orders. Completed payments stay in local history and cannot be voided in this build. An uninstall can erase the test register. Keep real business records separate.
 
 ## Open the app
 
-- **Windows** · Double-click [Open-Sukilo.cmd](Open-Sukilo.cmd) in the project’s outputs folder. Wait for the virtual phone. The launcher targets only the existing Sukilo_API_37 emulator and preserves its data. It installs the local QA copy named `Sukilo-0.2.0-debug.apk` when present. Otherwise it uses the [Android Studio debug build](../README.md#run-the-android-app).
-- **Samsung Galaxy A72** · Copy the local QA APK to the phone and open it from My Files. If installation is blocked, keep the warning and report the wording. No account, network or scale connection is needed.
+- **Windows** · Double-click [Open-Sukilo.cmd](Open-Sukilo.cmd) in the project’s outputs folder. Wait for the virtual phone. The launcher targets only the existing Sukilo_API_37 emulator and preserves its data. It installs the local QA copy named `Sukilo-0.2.1-debug.apk` when present. Otherwise it uses the [Android Studio debug build](../README.md#run-the-android-app).
+- **Samsung Galaxy A72** · Copy the current APK from `outputs` to the phone and open it from My Files. Choose **Update** if a previous QA build is installed. If Android blocks installation, keep the existing app and report the warning. Older local builds are in `outputs/archive`.
+- **Launcher** · Open the apps list and look for **Sukilo** with an S and two sparkles. Themed icons may use the phone's colors. To keep it on the home screen, long-press the icon and choose **Add to Home** or drag it into place.
 - **First launch** · Products shows Pork ₱280, Liver ₱120, Intestines ₱100 and Head ₱160 per kg. Later launches may start on Sell. Use the bottom tabs to switch screens.
 
 The first emulator boot can take a few minutes. If Android reports that System UI is taking too long during startup, choose **Wait**. Report repeated warnings or any warning naming Sukilo.
