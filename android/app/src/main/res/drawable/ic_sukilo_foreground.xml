@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the offset shadow out of the single-color themed silhouette. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_sukilo_shadow" />
+    <item android:drawable="@drawable/ic_sukilo" />
+</layer-list>

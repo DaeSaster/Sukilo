@@ -1,6 +1,6 @@
 # Sukilo | Android implementation plan
 
-**Project reference · Android 0.2.0-debug · Cash register QA**
+**Project reference · Android 0.2.1-debug · Cash register QA**
 
 Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
 
