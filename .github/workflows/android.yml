@@ -25,4 +25,4 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
       - name: Check dependency metadata, run tests, lint and assemble
-        run: ./gradlew --console=plain --stacktrace :app:checkDebugAarMetadata :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew --console=plain --info --stacktrace :app:checkDebugAarMetadata :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
