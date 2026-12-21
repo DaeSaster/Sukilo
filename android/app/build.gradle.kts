@@ -30,6 +30,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)
     implementation(libs.androidx.activity.compose)
