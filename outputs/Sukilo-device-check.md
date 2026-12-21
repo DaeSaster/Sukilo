@@ -12,6 +12,8 @@ Use sample orders. Completed payments stay in local history and cannot be voided
 
 The first emulator boot can take a few minutes. If Android reports that System UI is taking too long during startup, choose **Wait**. Report repeated warnings or any warning naming Sukilo.
 
+The Windows launcher uses the computer's graphics hardware. If the emulator window stays blank or your graphics driver is incompatible, close the virtual phone and run `.\outputs\Open-Sukilo.ps1 -Graphics software` in PowerShell from the project root. A running emulator keeps its current renderer.
+
 ## Two-minute checkout
 
 | Try this | Expected result |

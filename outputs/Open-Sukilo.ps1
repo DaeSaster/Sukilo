@@ -1,4 +1,9 @@
 # Open the local test copy only on Sukilo's dedicated emulator.
+param(
+    [ValidateSet('host', 'software')]
+    [string]$Graphics = 'host'
+)
+
 $ErrorActionPreference = 'Stop'
 $folder = Get-Item -LiteralPath $PSScriptRoot
 if ($folder.LinkType -eq 'Junction') { $folder = Get-Item -LiteralPath ($folder.Target | Select-Object -First 1) }
@@ -27,7 +32,7 @@ if (-not $device) {
     if ($avdName -notin (& $emulator -list-avds)) { throw "Create $avdName in Android Studio first." }
     Write-Output 'Opening the virtual phone. Please wait for Android to start.'
     Start-Process -FilePath $emulator -WindowStyle Normal -ArgumentList @(
-        '-avd', $avdName, '-gpu', 'software', '-no-audio', '-no-boot-anim'
+        '-avd', $avdName, '-gpu', $Graphics, '-no-audio', '-no-boot-anim'
     )
 }
 $deadline = (Get-Date).AddMinutes(4)
