@@ -6,7 +6,7 @@
 
 ## From issue to pull request
 
-Start with the [Phase 1 milestone](https://github.com/DaeSaster/Sukilo/milestone/1). It groups four open tasks for the Android foundation. The [issue list](https://github.com/DaeSaster/Sukilo/issues) is the source of truth for progress. Keep one implementation task active at a time when working solo.
+Start with the [Phase 1 milestone](https://github.com/DaeSaster/Sukilo/milestone/1). It groups four tasks for the Android foundation. The [issue list](https://github.com/DaeSaster/Sukilo/issues) is the source of truth for progress. Keep one implementation task active at a time when working solo.
 
 | Work item | Area | Dependency |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Use one area for a focused change. When a change crosses areas, put the primary 
 
 ### How labeling works
 
-The eight [area labels](https://github.com/DaeSaster/Sukilo/labels) and three work types are ready. The first authorized push to `main` publishes the templates, [PR workflow](../.github/workflows/pr-areas.yml), [issue workflow](../.github/workflows/issue-areas.yml) and [shared title checker](../tools/area_labels.py). The [PR template](../.github/pull_request_template.md) supplies the description. Enter the title separately, replacing any suggested commit subject.
+The eight [area labels](https://github.com/DaeSaster/Sukilo/labels) and three work types are ready. The templates, [PR workflow](../.github/workflows/pr-areas.yml), [issue workflow](../.github/workflows/issue-areas.yml) and [shared title checker](../tools/area_labels.py) are on `main`. The [PR template](../.github/pull_request_template.md) supplies the description. Enter the title separately, replacing any suggested commit subject.
 
 - For same-repository PRs into `main`, GitHub Actions checks the title on open, edit, reopen, branch update and when marked ready. It reads the current title and runs the checker from the base branch. Fork and Dependabot PRs are skipped.
 - A valid rename adds the matching labels and removes obsolete labels from the eight above. Manual labels such as `bug`, `accessibility` and `enhancement` stay in place. Keep release tags such as `v0.1.0` for approved builds.
@@ -80,19 +80,16 @@ python -B -m unittest discover -s tools -p "test_*.py"
 | Location | Purpose |
 | --- | --- |
 | Repository root | Git history, README, contribution rules, formatting and CI configuration |
-| `android/` | Future Android Studio project, its Gradle wrapper, source, resources and tests |
+| `android/` | Android Studio project, its Gradle wrapper, source, resources and tests |
 | `design/` and `outputs/` | Design source, font licenses, shareable mock-ups and current decisions |
 | `work/` | Local captures, tool downloads and scratch experiments. Excluded from Git |
 | `.github/` | [Issue templates](../.github/ISSUE_TEMPLATE/), [PR checklist](../.github/pull_request_template.md), label workflows and [repository checks](../.github/workflows/repository.yml) |
 
-## First publication
+## Publication and privacy
 
-The project directory is already a local Git repository. Its remote is `origin` at `https://github.com/DaeSaster/Sukilo.git`. The owner-provided remote was private and empty when inspected. Recheck before publishing. Never print authentication tokens or place them in the remote URL.
+Sukilo is public. The first [repository check](https://github.com/DaeSaster/Sukilo/actions/runs/50621080004) passed on `main`. Verify that Git uses your GitHub noreply address before creating commits in a fresh clone. Never include personal device IDs, local paths with usernames, access tokens, signing material or business records in files, screenshots or PRs.
 
-1. Review the staged paths and first commit. Run the repository checks below. Confirm the current Git author and email are appropriate for sharing.
-2. Before publishing, inspect `git ls-remote --symref origin HEAD 'refs/heads/*'`. If any history appeared, fetch and compare it first. Preserve the remote commits. For a new GitHub README or license, start from that remote history and apply local changes on a branch. Avoid replacing an existing main branch.
-3. Only when publication is authorized and the remote still has no branches, use `git push -u origin main` once to establish the reviewed baseline. The first push creates the target for later pull requests.
-4. After that, work on topic branches. If authorization covers a branch push only, stop there. Opening a PR, posting comments, merging, changing settings or publishing a release each requires authorization covering that action.
+Work on topic branches. If authorization covers a branch push only, stop there. Opening a PR, posting comments, merging, changing settings or publishing a release each requires authorization covering that action.
 
 ## One change from idea to merge
 
@@ -193,7 +190,7 @@ If main moves during review, fetch it, merge `origin/main` into the topic branch
 | Phases 2–5 | Run pricing, draft, payment, Room migration and UI tests for changed behavior. Verify offline restarts. | Run fast checks on every PR. Run device tests on an emulator when available and document the exact result. |
 | Phase 6 | Verify signed upgrade on disposable data, restore a backup, check receipt counts, totals and APK signature. | Tag only a verified, approved commit. No automatic release or signing from PRs. |
 
-Once the Android project exists, run these from the repository root on Windows. The device suite needs a running test target.
+Run these from the repository root on Windows. The device suite needs a running test target.
 
 ```powershell
 . .\tools\Enter-Sukilo.ps1
@@ -217,7 +214,7 @@ try {
 
 ## GitHub settings to review after the first push
 
-Keep the repository private. Where the account plan supports [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), require a PR for main, block force pushes and branch deletion, and require the named checks only after they have run successfully. Add one independent approval when a collaborator joins. Use [pinned action revisions](https://docs.github.com/en/actions/reference/security/secure-use) and review each dependency change. These are recommendations. No remote settings are changed by this file.
+Consider [branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) to require a PR for main, block force pushes and branch deletion, and require named checks after they have run successfully. Add one independent approval when a collaborator joins. Use [pinned action revisions](https://docs.github.com/en/actions/reference/security/secure-use) and review each dependency change. These are recommendations. No remote settings are changed by this file.
 
 ## Agent responsibilities
 
