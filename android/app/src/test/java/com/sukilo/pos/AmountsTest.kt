@@ -21,15 +21,27 @@ class AmountsTest {
             "12345678901234567890").forEach { assertNull(it, parseMoney(it)) }
     }
 
-    @Test fun wholeGrams() {
-        assertEquals(675L, parseGrams("675"))
-        assertEquals(99_999L, parseGrams("99999"))
-        listOf("", "0", "-1", "0.5", "100000", "+1", "99999999999999999999")
-            .forEach { assertNull(it, parseGrams(it)) }
+    @Test fun kilogramsAreStoredAsWholeGrams() {
+        assertEquals(625L, parseKilograms("0.625"))
+        assertEquals(625L, parseKilograms(".625"))
+        assertEquals(1L, parseKilograms("0.001"))
+        assertEquals(1000L, parseKilograms("1"))
+        assertEquals(1200L, parseKilograms("1.2"))
+        assertEquals(1020L, parseKilograms("1.02"))
+        assertEquals(99_999L, parseKilograms(" 99.999 "))
+        listOf("", ".", "0", "0.000", "-1", "0.6255", "1.", "100", "+1", "2e1", "0,5", "99999999999999999999")
+            .forEach { assertNull(it, parseKilograms(it)) }
+    }
+
+    @Test fun customKilogramsQuoteTheSameAmountAsStoredGrams() {
+        val item = Product(1, "Sample", 28000)
+        val quote = price(item, Mode.WEIGHT, requireNotNull(parseKilograms("0.625")))
+        assertEquals(17500L, quote?.amount)
+        assertEquals("0.625 kg", weight(requireNotNull(quote).grams))
     }
 
     @Test fun displayFractions() {
-        assertEquals(listOf("¼ kg", "½ kg", "¾ kg", "1 kg", "1½ kg", "675 g"),
-            listOf(250L, 500L, 750L, 1000L, 1500L, 675L).map(::weight))
+        assertEquals(listOf("¼ kg", "½ kg", "¾ kg", "1 kg", "1½ kg", "0.675 kg", "1.01 kg", "0.001 kg"),
+            listOf(250L, 500L, 750L, 1000L, 1500L, 675L, 1010L, 1L).map(::weight))
     }
 }

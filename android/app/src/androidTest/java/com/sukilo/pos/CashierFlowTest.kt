@@ -30,6 +30,16 @@ class CashierFlowTest {
         return await(matcher)
     }
 
+    private fun press(tag: String) {
+        await(hasTestTag(tag) and isEnabled()).performScrollTo().performClick()
+    }
+
+    private fun customCash(amount: String) {
+        reveal("receiptList", hasTestTag("cashCustom")).performClick()
+        for (digit in amount) press(if (digit == '.') "cashDecimal" else "cashKey$digit")
+        press("useCash")
+    }
+
     private fun readRegister(): Register =
         RegisterStore(screen.activity.applicationContext).use { store -> runBlocking { store.load() } }
 
@@ -47,11 +57,24 @@ class CashierFlowTest {
                 before.receipts.isEmpty() && before.draft == Draft(id = before.draft.id),
         )
 
-        val start = hasText("Start selling") and hasClickAction()
-        await(start or hasTestTag("product-1"))
-        if (screen.onAllNodes(start).fetchSemanticsNodes().isNotEmpty()) tap("Start selling")
-
+        await(hasTestTag("overviewTotal")).assertTextEquals("₱0")
+        screen.onNodeWithText("Receipt").assertDoesNotExist()
+        tap("Sales")
+        press("previousDay")
+        await(hasText("No sales on this date"))
+        tap("New sale")
         await(hasTestTag("product-1")).performClick()
+        tap("Custom kg")
+        await(hasTestTag("customAmount")).performTextReplacement("0.625")
+        tap("Use weight")
+        await(hasTestTag("order-total")).assertTextEquals("₱0")
+        tap("OK")
+        await(hasTestTag("order-total") and hasText("₱175"))
+        tap("Overview")
+        await(hasTestTag("overviewTotal")).assertTextEquals("₱0")
+        tap("Back to order")
+        reveal("sellList", hasContentDescription("Remove Pork")).performClick()
+        await(hasTestTag("order-total") and hasText("₱0"))
         tap("By budget")
         tap("₱100")
         await(hasText("Checkout")).assertIsNotEnabled()
@@ -67,16 +90,25 @@ class CashierFlowTest {
         tap("Checkout")
 
         reveal("receiptList", hasTestTag("receiptTotal")).assertTextEquals("₱160")
-        val cash = reveal("receiptList", hasTestTag("cashInput"))
-        cash.performTextReplacement("150")
-        await(hasTestTag("paymentDifference") and hasText("₱10"))
-        await(hasText("STILL DUE"))
+        screen.onNodeWithContentDescription("Remove Pork").assertDoesNotExist()
+        customCash("150")
+        await(hasTestTag("paymentDifference") and hasText("−₱10"))
+        await(hasText("Short"))
         await(hasText("Complete sale")).assertIsNotEnabled()
-        cash.performTextReplacement("160")
+        reveal("receiptList", hasTestTag("cashExact")).performClick()
         await(hasTestTag("paymentDifference") and hasText("₱0"))
-        cash.performTextReplacement("200")
+        reveal("receiptList", hasTestTag("cash500")).performClick()
+        await(hasTestTag("paymentDifference") and hasText("₱340"))
+        reveal("receiptList", hasTestTag("cash1000")).performClick()
+        await(hasTestTag("paymentDifference") and hasText("₱840"))
+        reveal("receiptList", hasTestTag("cashInput")).performClick()
+        press("cashKey1")
+        press("cashClose")
+        await(hasTestTag("paymentDifference") and hasText("₱840"))
+        customCash("200.25")
+        await(hasTestTag("paymentDifference") and hasText("₱40.25"))
+        customCash("200")
         await(hasTestTag("paymentDifference") and hasText("₱40"))
-        await(hasText("CHANGE"))
         tap("Complete sale")
         await(hasTestTag("paidStamp")).assertTextEquals("PAID")
 
@@ -88,7 +120,14 @@ class CashierFlowTest {
         assertEquals(listOf(357L, 500L), sale.lines.map { it.grams })
         assertEquals(listOf(10000L, 6000L), sale.lines.map { it.amount })
 
-        reveal("receiptList", hasText("Back to sales")).performClick()
+        tap("Back to sales")
+        await(hasTestTag("salesTotal")).assertTextEquals("₱160")
+        tap("Overview")
+        await(hasTestTag("overviewTotal")).assertTextEquals("₱160")
+        reveal("overviewList", hasTestTag("latestReceipt")).performClick()
+        await(hasTestTag("paidStamp"))
+        tap("Back to sales")
+        screen.onNodeWithText("Today").assertDoesNotExist()
         await(hasTestTag("salesCount")).assertTextEquals(after.receipts.size.toString())
         await(hasTestTag("salesTotal")).assertTextEquals("₱160")
         reveal("salesList", hasTestTag("receipt-${sale.number}")).performClick()
@@ -153,6 +192,9 @@ class CashierFlowTest {
         assertEquals(16000L, draft().total)
         go(Page.RECEIPT)
         cash("200")
+        remove(draft().lines.last().id)
+        assertEquals(16000L, draft().total)
+        go(Page.SELL)
         remove(draft().lines.last().id)
         assertEquals("", draft().cash)
         assertEquals(10000L, draft().total)

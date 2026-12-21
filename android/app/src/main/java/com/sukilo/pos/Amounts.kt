@@ -3,7 +3,7 @@ package com.sukilo.pos
 import java.util.Locale
 
 private val pesoPattern = Regex("[0-9]{1,15}(?:[.][0-9]{1,2})?")
-private val gramsPattern = Regex("[0-9]{1,5}")
+private val kilogramsPattern = Regex("[0-9]{0,2}(?:[.][0-9]{1,3})?")
 
 fun parseMoney(text: String): Long? {
     val value = text.trim()
@@ -13,9 +13,13 @@ fun parseMoney(text: String): Long? {
     return (whole * 100L + fraction).takeIf { it > 0 }
 }
 
-fun parseGrams(text: String): Long? {
+/** Convert kilograms to whole grams without rounding a mistyped fourth decimal. */
+fun parseKilograms(text: String): Long? {
     val value = text.trim()
-    return value.takeIf(gramsPattern::matches)?.toLong()?.takeIf { it in 1..99_999L }
+    if (!kilogramsPattern.matches(value)) return null
+    val whole = value.substringBefore('.').toLongOrNull() ?: 0L
+    val fraction = value.substringAfter('.', "").padEnd(3, '0').toLong()
+    return (whole * 1000L + fraction).takeIf { it in 1..99_999L }
 }
 
 fun decimal(cents: Long): String {
@@ -31,7 +35,11 @@ fun money(cents: Long): String {
 }
 
 fun weight(grams: Long): String {
-    if (grams <= 0 || grams % 250 != 0L) return "$grams g"
+    if (grams <= 0) return "0 kg"
+    if (grams % 250 != 0L) {
+        val decimal = (grams % 1000).toString().padStart(3, '0').trimEnd('0')
+        return "${grams / 1000}.$decimal kg"
+    }
     val kilos = if (grams >= 1000) (grams / 1000).toString() else ""
     val fraction = when (grams % 1000) {
         250L -> "¼"
