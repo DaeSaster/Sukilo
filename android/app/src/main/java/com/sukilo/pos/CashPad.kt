@@ -3,6 +3,7 @@ package com.sukilo.pos
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,21 +26,96 @@ internal fun paymentFeedback(cash: Long?, total: Long): PaymentFeedback = when {
     else -> PaymentFeedback("Change", money(cash - total), Mint, Leaf)
 }
 
-private fun String.accepts(key: Char): Boolean = when (key) {
+private fun String.accepts(key: Char, decimals: Int, maxWhole: Int): Boolean = when (key) {
     '⌫' -> isNotEmpty()
-    '.' -> '.' !in this
-    else -> if ('.' in this) substringAfter('.').length < 2 else length < 15
+    '.' -> '.' !in this && decimals > 0
+    else -> if ('.' in this) substringAfter('.').length < decimals else this == "0" || length < maxWhole
 }
 
-// The sheet is a private edit buffer. Dismissing it never commits a partial amount to the draft.
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// Read through the state getter on each tap so two rapid taps cannot overwrite one another.
 @Composable
-internal fun CashPad(total: Long, close: () -> Unit, apply: (Long) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val cash = parseMoney(text)
-    val status = paymentFeedback(parseMoney(text.removeSuffix(".")), total)
+private fun NumberKeys(
+    value: () -> String, decimals: Int, maxWhole: Int,
+    replaceNext: () -> Boolean, onChange: (String) -> Unit,
+) {
+    // Reopening cash lets a digit replace the previous amount or backspace edit it.
+    fun buffer(key: Char) = if (key != '⌫' && replaceNext()) "" else value()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        for (keys in listOf("123", "456", "789", ".0⌫")) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                for (key in keys) {
+                    val tag = when (key) {
+                        '⌫' -> "cashBackspace"
+                        '.' -> "cashDecimal"
+                        else -> "cashKey$key"
+                    }
+                    val enabled = buffer(key).accepts(key, decimals, maxWhole)
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 56.dp).testTag(tag)
+                            .panel(if (key == '⌫') Lilac else Paper, 10.dp)
+                            .semantics {
+                                if (key == '⌫') contentDescription = "Delete last digit"
+                                if (key == '.') contentDescription = "Decimal point"
+                            }
+                            .clickable(enabled = enabled, role = Role.Button) {
+                                val current = buffer(key)
+                                if (!current.accepts(key, decimals, maxWhole)) return@clickable
+                                onChange(when (key) {
+                                    '⌫' -> current.dropLast(1)
+                                    '.' -> current.ifEmpty { "0" } + "."
+                                    else -> if (current == "0") key.toString() else current + key
+                                })
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(key.toString(), color = if (enabled) Ink else Ink.copy(alpha = .44f),
+                            fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal val UnitInk = Color(0xff596064)
+
+@Composable
+private fun NumericDisplay(input: String, unit: String) {
+    Row(
+        Modifier.fillMaxWidth().panel(Ice, 12.dp, raised = false)
+            .heightIn(min = 76.dp).padding(16.dp, 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        if (unit != "kg") Text("₱", color = UnitInk, fontSize = 24.sp)
+        Text(
+            input,
+            Modifier.weight(1f).testTag("numericBuffer").semantics { liveRegion = LiveRegionMode.Polite },
+            color = Ocean, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 35.sp),
+            maxLines = 1,
+        )
+        if (unit != "₱") Text(if (unit == "kg") "kg" else "/kg", color = UnitInk, fontSize = 20.sp)
+    }
+}
+
+// Keep tentative digits local until the cashier accepts the edit.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NumericDialog(
+    title: String,
+    initial: String,
+    unit: String,
+    decimals: Int,
+    maxWhole: Int,
+    isValid: (String) -> Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (String) -> Unit,
+) {
+    var input by rememberSaveable(title, initial) { mutableStateOf(initial) }
+    var replace by rememberSaveable(title, initial) { mutableStateOf(initial.isNotEmpty()) }
     ModalBottomSheet(
-        onDismissRequest = close,
+        onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Cream,
         scrimColor = Ink.copy(alpha = .24f),
@@ -48,82 +124,27 @@ internal fun CashPad(total: Long, close: () -> Unit, apply: (Long) -> Unit) {
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(42.dp, 4.dp)
                 .background(Ink.copy(alpha = .36f), RoundedCornerShape(4.dp)))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Custom cash", Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-                Box(Modifier.size(48.dp).testTag("cashClose").semantics { contentDescription = "Cancel custom cash" }
-                    .clickable(role = Role.Button, onClick = close).padding(6.dp).panel(Lilac, 10.dp, raised = false),
-                    contentAlignment = Alignment.Center) {
-                    Text("×", fontSize = 21.sp, color = Ink)
+                Text(title, Modifier.weight(1f).semantics { heading() }, color = Ink,
+                    fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp)
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("numericClose").semantics { contentDescription = "Cancel $title" },
+                ) {
+                    Text("×", fontSize = 24.sp, color = Ink)
                 }
             }
-            FlowRow(
-                Modifier.fillMaxWidth().panel(Ice, 12.dp, raised = false).heightIn(min = 68.dp).padding(13.dp, 7.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Cash received", Modifier.padding(end = 8.dp), color = Ocean, fontSize = 16.sp)
-                Text("₱" + text.ifEmpty { "0" }, Modifier.testTag("cashBuffer")
-                    .semantics { liveRegion = LiveRegionMode.Polite }, color = Ocean, fontWeight = FontWeight.Bold,
-                    fontSize = if (text.length > 8) 21.sp else 32.sp, lineHeight = 38.sp)
+            NumericDisplay(input, unit)
+            NumberKeys({ input }, decimals, maxWhole, replaceNext = { replace }) {
+                replace = false
+                input = it
             }
-            Row(Modifier.fillMaxWidth().panel(Paper, 12.dp, raised = false).height(IntrinsicSize.Min)) {
-                PadSummary("Total", money(total), Peach, Ink)
-                VerticalDivider(color = Outline)
-                PadSummary(status.label, status.value, status.fill, status.ink)
-            }
-            for (keys in listOf("123", "456", "789", ".0⌫")) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    for (key in keys) {
-                        val tag = when (key) {
-                            '⌫' -> "cashBackspace"
-                            '.' -> "cashDecimal"
-                            else -> "cashKey$key"
-                        }
-                        val enabled = text.accepts(key)
-                        Box(
-                            Modifier.weight(1f).heightIn(min = 50.dp).testTag(tag)
-                                .panel(if (key == '⌫') Lilac else Paper, 10.dp)
-                                .semantics {
-                                    if (key == '⌫') contentDescription = "Delete last digit"
-                                    if (key == '.') contentDescription = "Decimal point"
-                                }
-                                .clickable(enabled = enabled, role = Role.Button) {
-                                    // Two taps can arrive before disabled keys recompose.
-                                    if (!text.accepts(key)) return@clickable
-                                    text = when (key) {
-                                        '⌫' -> text.dropLast(1)
-                                        '.' -> text.ifEmpty { "0" } + "."
-                                        else -> if (text == "0") key.toString() else text + key
-                                    }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(key.toString(), color = if (enabled) Ink else Ink.copy(alpha = .44f),
-                                fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            ActionButton(cash?.let { "Use " + money(it) } ?: "Use amount", { parseMoney(text)?.let(apply) },
-                Modifier.fillMaxWidth().testTag("useCash"), enabled = cash != null)
+            ActionButton("OK", { if (isValid(input)) onSubmit(input) },
+                Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("numericSubmit"), enabled = isValid(input))
         }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RowScope.PadSummary(label: String, value: String, fill: Color, color: Color) {
-    FlowRow(
-        Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).background(fill).padding(9.dp, 5.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.padding(end = 6.dp), color = color, fontSize = 14.sp, lineHeight = 18.sp)
-        Text(value, color = color, textAlign = TextAlign.End, fontWeight = FontWeight.Bold,
-            fontSize = if (value.length > 9) 16.sp else 22.sp, lineHeight = 26.sp)
     }
 }

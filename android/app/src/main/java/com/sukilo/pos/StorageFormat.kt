@@ -1,6 +1,7 @@
 package com.sukilo.pos
 
 import android.util.JsonReader
+import android.util.JsonToken
 import android.util.JsonWriter
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -15,6 +16,7 @@ private const val MAX_PRODUCTS = 500
 private const val MAX_LINES = 500
 private const val MAX_TAPS = 1_000
 private const val MAX_SALES = 200_000
+private const val BACKUP_VERSION = 2L
 private val editableCash = Regex("""[0-9]{0,15}(?:\.[0-9]{0,2})?""")
 private val draftIdentifier = Regex("[a-zA-Z0-9_-]{1,100}")
 
@@ -135,7 +137,11 @@ internal fun readActive(text: String): Pair<List<Product>, Draft> =
     }
 
 // The checksum detects accidental damage. The file is neither encrypted nor signed.
-internal data class Backup(val head: RegisterHead, val sales: List<PaidSale>) {
+internal data class Backup(
+    val head: RegisterHead,
+    val sales: List<PaidSale>,
+    private val version: Long = BACKUP_VERSION,
+) {
     fun register(): Register {
         val (products, draft) = readActive(head.active)
         return Register(products, draft, sales.map { it.receipt() }, head.zone)
@@ -149,14 +155,20 @@ internal data class Backup(val head: RegisterHead, val sales: List<PaidSale>) {
             with(writer) {
                 beginObject()
                 name("format").value("Sukilo")
-                name("version").value(1L)
+                name("version").value(version)
                 name("zone").value(head.zone)
                 name("next").value(head.nextNumber)
                 name("active").value(head.active)
                 name("receipts").beginArray()
                 for (sale in sales) {
                     beginArray().value(sale.number).value(sale.source).value(sale.time).value(sale.date)
-                    value(sale.cash).value(sale.total).value(sale.change).value(sale.lines).endArray()
+                    value(sale.cash).value(sale.total).value(sale.change).value(sale.lines)
+                    when {
+                        version == 1L -> require(sale.voidedAt == null)
+                        sale.voidedAt == null -> nullValue()
+                        else -> value(sale.voidedAt)
+                    }
+                    endArray()
                     require(buffer.size() <= RegisterStore.MAX_BACKUP_BYTES)
                 }
                 endArray()
@@ -180,7 +192,8 @@ internal fun readBackup(bytes: ByteArray): Backup {
             field("format")
             require(nextString() == "Sukilo")
             field("version")
-            require(nextLong() == 1L)
+            val version = nextLong()
+            require(version in 1L..BACKUP_VERSION)
             field("zone")
             val zone = nextString()
             ZoneId.of(zone)
@@ -199,6 +212,14 @@ internal fun readBackup(bytes: ByteArray): Backup {
                 val sale = PaidSale(
                     nextLong(), nextString(), nextLong(), nextString(),
                     nextLong(), nextLong(), nextLong(), nextString(),
+                    voidedAt = when {
+                        version == 1L -> null
+                        peek() == JsonToken.NULL -> {
+                            nextNull()
+                            null
+                        }
+                        else -> nextLong().also { require(it > 0L) }
+                    },
                 )
                 endArray()
                 require(sale.number in 1 until next && numbers.add(sale.number))
@@ -216,10 +237,10 @@ internal fun readBackup(bytes: ByteArray): Backup {
             field("sha256")
             nextString()
             endObject()
-            Backup(RegisterHead(zone = zone, nextNumber = next, active = active), sales)
+            Backup(RegisterHead(zone = zone, nextNumber = next, active = active), sales, version)
         }
     }
-    // Require the exact v1 encoding, including the freshly computed checksum. Also
+    // Re-encode using the source version so old backups still verify byte-for-byte. Also
     // rejects trailing content, coercions and duplicate keys before any DB writes.
     require(backup.encode().contentEquals(bytes))
     return backup

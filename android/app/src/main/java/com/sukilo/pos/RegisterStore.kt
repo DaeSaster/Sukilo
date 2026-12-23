@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.Callable
@@ -39,8 +41,9 @@ internal data class PaidSale(
     val total: Long,
     val change: Long,
     val lines: String,
+    val voidedAt: Long? = null,
 ) {
-    fun receipt() = Receipt(number, time, date, readLines(lines), cash)
+    fun receipt() = Receipt(number, time, date, readLines(lines), cash, voidedAt)
 }
 
 @Dao
@@ -60,13 +63,22 @@ internal interface RegisterDao {
     @Insert
     fun insert(sale: PaidSale)
 
+    @Query("UPDATE receipts SET voidedAt = :now WHERE number = :number AND voidedAt IS NULL")
+    fun markVoided(number: Long, now: Long)
+
     @Query("DELETE FROM receipts")
     fun clearHistory()
 }
 
-@Database(entities = [RegisterHead::class, PaidSale::class], version = 1, exportSchema = true)
+@Database(entities = [RegisterHead::class, PaidSale::class], version = 2, exportSchema = true)
 internal abstract class RegisterDatabase : RoomDatabase() {
     abstract fun registerDao(): RegisterDao
+}
+
+private val addReceiptVoids = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE receipts ADD COLUMN voidedAt INTEGER")
+    }
 }
 
 class RegisterStore internal constructor(
@@ -84,7 +96,7 @@ class RegisterStore internal constructor(
         context.applicationContext,
         RegisterDatabase::class.java,
         name,
-    ).build()
+    ).addMigrations(addReceiptVoids).build()
 
     private suspend fun <T> transaction(operation: RegisterDao.() -> T): T =
         withContext(Dispatchers.IO) {
@@ -107,11 +119,7 @@ class RegisterStore internal constructor(
         ).also { write(it) }
     }
 
-    suspend fun load(): Register = transaction {
-        val current = initialized()
-        val (products, draft) = readActive(current.active)
-        Register(products, draft, history().map { it.receipt() }, current.zone)
-    }
+    suspend fun load(): Register = transaction { Backup(initialized(), history()).register() }
 
     suspend fun activeDraft(): Draft = transaction { readActive(initialized().active).second }
 
@@ -147,6 +155,15 @@ class RegisterStore internal constructor(
         afterInsert()
         write(current.copy(nextNumber = Math.addExact(sale.number, 1L), active = writeActive(products, Draft())))
         sale.receipt()
+    }
+
+    // Keep the original source ID and receipt number reserved even after correction.
+    suspend fun voidSale(number: Long): Register = transaction {
+        val head = initialized()
+        markVoided(number, System.currentTimeMillis())
+        val sales = history()
+        require(sales.any { it.number == number && it.voidedAt != null })
+        Backup(head, sales).register()
     }
 
     suspend fun exportBackup(): ByteArray = withContext(Dispatchers.IO) {

@@ -33,6 +33,7 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     var restoreVersion by mutableIntStateOf(0)
         private set
     private var pendingPayment: Draft? = null
+    private var pendingVoid: Long? = null
 
     init {
         // Apply input immediately on the main thread. Persist snapshots in tap order,
@@ -66,13 +67,16 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
         failure = null
         commands.trySend {
             val payment = pendingPayment
+            val correction = pendingVoid
             if (payment != null) {
                 finishPayment(payment)
+            } else if (correction != null) {
+                finishVoid(correction)
             } else {
                 val current = state
                 if (current == null) {
                     // A fresh launch offers to resume the draft from Overview.
-                    state = store.load()
+                    resumeRegister(store.load())
                 } else {
                     store.save(current)
                 }
@@ -82,6 +86,11 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     }
 
     private fun hint(text: String) { messages.trySend(text) }
+
+    private fun resumeRegister(register: Register) {
+        val clean = register.draft.resetEntry()
+        if (clean == register.draft) state = register else update(register, clean)
+    }
 
     private val active: Register?
         get() = state?.takeUnless { busy || failure != null || restorePreview != null }
@@ -99,6 +108,10 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
             hint("Confirm the item or undo the selection first.")
             destination = Destination(Page.SELL)
             return
+        }
+        if (page != destination.page && destination.page in listOf(Page.SELL, Page.RECEIPT)) {
+            val clean = current.draft.resetEntry()
+            if (clean != current.draft) update(current, clean)
         }
         destination = Destination(page)
     }
@@ -140,22 +153,26 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
 
     override fun select(id: Long) {
         val current = active ?: return
-        if (current.draft.selected == id || current.products.none { it.id == id }) return
-        update(current, current.draft.copy(selected = id, taps = emptyList()))
+        if (destination.page != Page.SELL || current.products.none { it.id == id }) return
+        update(current, current.draft.resetEntry().copy(selected = id.takeUnless { it == current.draft.selected }))
     }
 
     override fun mode(mode: Mode) {
         val current = active ?: return
-        if (current.draft.mode != mode) update(current, current.draft.copy(mode = mode, taps = emptyList()))
+        val draft = current.draft
+        if (destination.page != Page.SELL || draft.selected == null) return
+        update(current, draft.copy(mode = mode, modeActive = !draft.modeActive || draft.mode != mode,
+            taps = emptyList(), custom = false))
     }
 
     override fun enter(value: Long, replace: Boolean) {
         val current = active ?: return
         val draft = current.draft
         if (value !in 1L..100_000_000L) return hint("Enter a valid amount.")
-        val taps = if (replace || draft.mode == Mode.BUDGET) listOf(value) else draft.taps + value
-        val next = draft.copy(taps = taps)
-        if (taps.size > 1000 || preview(current.copy(draft = next)) == null) {
+        if (destination.page != Page.SELL || draft.selected == null || !draft.modeActive) return
+        if (draft.taps.singleOrNull() == value && draft.custom == replace) return undo()
+        val next = draft.copy(taps = listOf(value), custom = replace)
+        if (preview(current.copy(draft = next)) == null) {
             return hint("Choose 0.001 to 99.999 kg with a positive price.")
         }
         update(current, next)
@@ -164,10 +181,11 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     override fun undo() {
         val current = active ?: return
         val draft = current.draft
-        if (draft.taps.isNotEmpty()) update(current, draft.copy(taps = draft.taps.dropLast(1)))
+        if (draft.taps.isNotEmpty()) update(current, draft.copy(taps = emptyList(), custom = false))
     }
 
     override fun confirm() {
+        if (destination.page != Page.SELL) return
         val current = active ?: return
         val next = current.confirmed() ?: return
         if (next.lines.size > 500) return hint("Complete this order before adding more items.")
@@ -180,6 +198,30 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
         val draft = current.draft
         if (draft.lines.none { it.id == id }) return
         update(current, draft.copy(lines = draft.lines.filterNot { it.id == id }, cash = ""))
+    }
+
+    override fun discard() {
+        val current = active ?: return
+        if (destination.page != Page.SELL || current.draft.lines.isEmpty()) return
+        update(current, current.draft.resetEntry().copy(lines = emptyList()))
+        hint("Order discarded.")
+    }
+
+    override fun voidSale(number: Long) {
+        val current = active ?: return
+        if (destination.receipt != number || current.receipts.none { it.number == number && it.voidedAt == null }) return
+        busy = true
+        pendingVoid = number
+        commands.trySend { if (failure == null) finishVoid(number) }
+    }
+
+    private suspend fun finishVoid(number: Long) {
+        // On retry a queued draft write may have failed before the void ran.
+        // Flush the latest confirmed lines before reloading the register from Room.
+        store.save(requireNotNull(state))
+        state = store.voidSale(number)
+        pendingVoid = null
+        busy = false
     }
 
     override fun cash(text: String) {
@@ -264,7 +306,7 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
         busy = true
         commands.trySend {
             try {
-                state = store.restoreBackup(preview.bytes)
+                resumeRegister(store.restoreBackup(preview.bytes))
                 restoreVersion++
                 destination = Destination(Page.PRODUCTS)
                 hint("Backup restored.")
@@ -279,8 +321,12 @@ class RegisterModel(app: Application) : AndroidViewModel(app), Actions {
     }
 }
 
+private fun Draft.resetEntry() = copy(
+    selected = null, mode = Mode.WEIGHT, modeActive = true, custom = false, taps = emptyList(), cash = "",
+)
+
 fun Register.confirmed(): Draft? {
     val pending = preview(this) ?: return null
     val nextId = maxOf(draft.revision, draft.lines.maxOfOrNull { it.id } ?: 0) + 1L
-    return draft.copy(lines = draft.lines + pending.copy(id = nextId), taps = emptyList(), cash = "")
+    return draft.resetEntry().copy(lines = draft.lines + pending.copy(id = nextId))
 }

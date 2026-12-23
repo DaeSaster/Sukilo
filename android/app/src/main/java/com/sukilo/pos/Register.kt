@@ -16,10 +16,16 @@ data class Draft(
     val mode: Mode = Mode.WEIGHT,
     val taps: List<Long> = emptyList(),
     val cash: String = "",
+    // Transient picker presentation. A reopened order resumes only confirmed lines.
+    val modeActive: Boolean = true,
+    val custom: Boolean = false,
 ) {
     val total: Long get() = lines.sumOf { it.amount }
 }
-data class Receipt(val number: Long, val time: Long, val date: String, val lines: List<Line>, val cash: Long) {
+data class Receipt(
+    val number: Long, val time: Long, val date: String, val lines: List<Line>, val cash: Long,
+    val voidedAt: Long? = null,
+) {
     val total: Long get() = lines.sumOf { it.amount }
     val change: Long get() = cash - total
 }
@@ -36,6 +42,8 @@ interface Actions {
     fun undo()
     fun confirm()
     fun remove(id: Long)
+    fun discard()
+    fun voidSale(number: Long)
     fun cash(text: String)
     fun pay()
     fun openReceipt(number: Long)

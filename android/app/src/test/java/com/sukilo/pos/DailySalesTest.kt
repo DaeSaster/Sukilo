@@ -35,6 +35,24 @@ class DailySalesTest {
     }
 
     @Test
+    fun lateVoidStaysOnItsOriginalDayEvenAfterManyMoreSales() {
+        val original = Receipt(1, 1, day.toString(), order, 50_000)
+        val laterDay = day.plusDays(10)
+        val newer = (2L..101L).map { Receipt(it, it, laterDay.toString(), order, 20_000) }
+        val void = original.copy(voidedAt = 102L)
+        val history = newer + void
+        val earlier = DailySales(history, day)
+        assertEquals(listOf(void), earlier.voided)
+        assertTrue(earlier.receipts.isEmpty())
+        assertEquals(0L, earlier.total)
+        assertNull(earlier.average)
+        val later = DailySales(history, laterDay)
+        assertTrue(later.voided.isEmpty())
+        assertEquals(100, later.receipts.size)
+        assertEquals(2_000_000L, later.total)
+    }
+
+    @Test
     fun budgetUsesChargedCentsAndAverageRoundsHalfUp() {
         val afterEdit = listOf(
             price(first.copy(rate = 30_000), Mode.BUDGET, 10_001)!!.copy(id = 1),

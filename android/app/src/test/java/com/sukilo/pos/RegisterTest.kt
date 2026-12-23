@@ -21,7 +21,8 @@ class RegisterTest {
         assertEquals(0L, initial.draft.total)
         val once = initial.copy(draft = initial.confirmed()!!)
         assertNull(once.confirmed())
-        val twice = once.copy(draft = once.draft.copy(taps = listOf(1000))).confirmed()!!
+        assertNull(once.draft.selected)
+        val twice = once.copy(draft = once.draft.copy(selected = pork.id, taps = listOf(1000))).confirmed()!!
         assertEquals(56000L, twice.total)
         assertNotEquals(twice.lines.first().id, twice.lines.last().id)
     }

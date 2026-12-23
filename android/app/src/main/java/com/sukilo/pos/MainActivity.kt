@@ -64,7 +64,7 @@ private fun RegisterApp(model: RegisterModel) {
         snackbarHost = {
             SnackbarHost(messages) { data ->
                 val text = data.visuals.message
-                val success = text == "Backup saved." || text == "Backup restored."
+                val success = text == "Backup saved." || text == "Backup restored." || text == "Order discarded."
                 Text(
                     text,
                     Modifier.padding(16.dp).fillMaxWidth().panel(if (success) Mint else Rose).padding(15.dp),

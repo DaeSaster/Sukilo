@@ -1,6 +1,6 @@
 # Sukilo | Android implementation plan
 
-**Project reference · Android 0.3.0-debug · Cash register QA**
+**Project reference · Android 0.4.1-debug · Cash register QA**
 
 Sukilo is an offline point of sale for one cashier on one Android phone. The cashier selects a product, taps a fraction or a peso amount, sees the total, takes cash and can reopen the saved receipt. Choose a product and an amount, then press **OK**. Only confirmed items count toward checkout.
 
@@ -8,7 +8,7 @@ Sukilo is an offline point of sale for one cashier on one Android phone. The cas
 
 **Current checkpoint** · A fresh launch opens Overview. Products, Sell and Sales complete the tab bar. Checkout and paid receipts open as detail screens. The [QA checklist](Sukilo-device-check.md) covers the native app. Physical phone testing is pending.
 
-The public Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and publication. Leave draft screenshots and preview links off the README.
+The public Git repository uses `main` and points to [DaeSaster/Sukilo](https://github.com/DaeSaster/Sukilo). Follow the [GitHub workflow](Sukilo-GitHub-workflow.md) for commits, reviews, CI and publication. Use the approved [Strawberry branding (option B)](Sukilo-UI-direction.md) for the wordmark and launcher icon. Limit README visuals to branding. Keep feature screenshots and preview links off the README.
 
 See the [Android foundation](https://github.com/DaeSaster/Sukilo/milestone/1) and [cash register](https://github.com/DaeSaster/Sukilo/milestone/2) milestones. Follow the [issue workflow](Sukilo-GitHub-workflow.md#from-issue-to-pull-request) for QA findings.
 
@@ -19,24 +19,26 @@ See the [Android foundation](https://github.com/DaeSaster/Sukilo/milestone/1) an
 | Screen | What the cashier does | What the app remembers |
 | --- | --- | --- |
 | Overview | Check sales so far, receipt count, average and sales by product. | Resume an unfinished order or open the latest receipt. |
-| Products | Add, rename, reprice or remove a product. Tap Start selling. | Seed the four products once. Removed products stay out of the active list. |
-| Sell | Tap a text-only product tile and a weight or budget. Confirm with **OK**. Repeat or remove any line with **×** before checkout. | Keep the draft, selected product and mode across navigation. Show the running order and total. |
-| Receipt | Check line items, use Edit order to return to Sell for corrections, enter cash and see change. Tap Complete sale. | Save once and display a read-only receipt. New sale starts an empty order. |
-| Sales | Choose a date, read the total collected and receipt count, then tap a table row. | Show time, receipt number and total. Returning from a receipt preserves the date and any active sale. |
+| Products | Add with **+** or tap a pencil to edit a product. Use the Android keyboard for the name and numeric keypad for the price. | Seed the four products once. Removed products stay out of the active list. |
+| Sell | Tap a product tile and a weight or budget. Confirm with **OK**. Remove a line with **×** or tap the bin and confirm to discard the order. | Resume confirmed lines on return or restart. Clear unfinished selections on exit. |
+| Receipt | Check line items, tap the pencil to return to Sell for corrections, enter cash and see change. Tap Complete sale. | Save the receipt once. Clear uncommitted cash when leaving checkout. |
+| Sales | Choose a date and browse **Paid** by default. Open an earlier payment to void it after confirmation. Switch to **Voided** to inspect corrections. | Keep receipts on their original dates. Exclude voided sales from paid counts and revenue. |
 
 Only Sell can remove items. Checkout opens from a confirmed order. Leaving an unpaid sale keeps the draft. A receipt opened from Sales returns to the same date.
 
-| Starting product | Per kg | ¼ kg | ½ kg | ¾ kg |
+| Sample item | Per kg | ¼ kg | ½ kg | ¾ kg |
 | --- | ---: | ---: | ---: | ---: |
-| Pork | ₱280 | ₱70 | ₱140 | ₱210 |
-| Liver | ₱120 | ₱30 | ₱60 | ₱90 |
-| Intestines | ₱100 | ₱25 | ₱50 | ₱75 |
-| Head | ₱160 | ₱40 | ₱80 | ₱120 |
+| A | ₱280 | ₱70 | ₱140 | ₱210 |
+| B | ₱120 | ₱30 | ₱60 | ₱90 |
+| C | ₱100 | ₱25 | ₱50 | ₱75 |
+| D | ₱160 | ₱40 | ₱80 | ₱120 |
 
-- **By weight** offers ¼, ½, ¾, 1 and 2 kg plus custom kilograms with up to three decimal places. Show the peso price under each preset. A second weight tap adds to the first within the pending item. Undo reverses the last weight tap. Confirming starts the next selection from zero.
+- **By weight** offers ¼, ½, ¾, 1 and 2 kg plus custom kilograms with up to three decimal places. Show the peso price beneath each preset. Use smaller gray text for prices, pink for the selected product and mint for the mode and amount. A different preset replaces the first. Tapping a selected product, mode or preset again clears the corresponding choice.
 - **By budget** uses the same positions for ₱50, ₱100, ₱150, ₱200, ₱500 and a custom peso amount. Display the estimated grams in text. Charge the stated amount. A new budget replaces the pending amount.
-- **Confirmation** shows the pending product, quantity and subtotal beside OK. Custom entry uses the same OK button. Changing product or mode clears a pending selection. Until OK or cancellation, the confirmed total stays unchanged. Pressing OK twice must never add the same pending item twice. Deleting the last line leaves an empty order. Keep checkout disabled for an empty order or while an item is pending.
-- **Checkout** opens receipt review and cash entry. It offers Exact, ₱500, ₱1,000 and a Custom keypad. Disable payment when cash is short. Clear stale cash after any order edit.
+- **Number entry** uses one bottom sheet for custom weight, custom budget, price per kg and cash received. Keep digits prominent, gray ₱ at the far left for money and gray kg or /kg after the value where applicable. Offer a decimal point, backspace and **OK**. Omit the clear key and hints. **×** and Android Back cancel without applying edits. **OK** applies a valid value to the underlying screen.
+- **Sell** shows the pending quantity and subtotal beside **OK**. After a custom entry, tap **OK** on Sell to add the line. Changing product or mode clears a pending selection. Until confirmation, the total stays unchanged. Pressing **OK** twice must never add the same pending item twice. Keep checkout disabled for an empty order or while an item is pending.
+- **Checkout** opens from the arrow beside the total. Offer Exact, ₱500, ₱1,000 and a blank cash field without a caret. After keypad **OK**, show the shortage, exact payment or change on Checkout. Disable payment when cash is short. Clear stale cash after any order edit. Only **Complete sale** records payment.
+- **Confirmations** pair the item count with the order total for discard, the receipt number with the total for void and the product name with its saved rate for removal. **No**, **×** and Android Back cancel. Only **Yes** proceeds. Keep recovery and backup warnings separate.
 - **First release** covers cash sales and a daily tally. Keep photos, scale integration, printing, sign-in, cloud sync and inventory out of the first release. Add utang later with separate records for balances and repayments so sales and money received remain distinguishable.
 
 ## 2. Tool choice and course options
@@ -122,18 +124,18 @@ Start with one app module and a single activity. Keep pricing independent of And
 | Record | Fields and invariants |
 | --- | --- |
 | Product | Stable ID, display name, price per kg in centavos, active flag. Reject blank names, duplicate active names after trimming and case normalization, and nonpositive prices. Archive when removed. |
-| App settings | Setup and seed flags, selected product and mode, business time zone. Use the phone's zone at first setup, then preserve it. |
-| Draft and pending item | Store a unique order ID and revision. Persist a separate line ID, position, product ID, name, rate snapshot, mode and exact input for every OK. Keep the unconfirmed selection and its undo history separate from payable lines. |
-| Receipt | Unique sequential receipt number, unique source draft ID, paid timestamp, business date, time zone, total, cash received and change in centavos. |
+| App settings | Setup and seed flags and business time zone. Use the phone's zone at first setup, then preserve it. |
+| Draft and pending item | Store a unique order ID and revision. Persist a separate line ID, position, product ID, name, rate snapshot, mode and exact input for each line confirmed on Sell. Keep unconfirmed selections separate from payable lines. |
+| Receipt | Unique sequential receipt number, unique source draft ID, paid timestamp, business date, time zone, total, cash received and change in centavos, optional void timestamp. |
 | Receipt line | Receipt ID, line position, product ID, original name and rate, mode, measured grams or budget centavos, optional estimated grams, final charge. Never join to today's prices to rebuild history. |
 
 Use 64-bit integer centavos and grams. Parse currency exactly with up to two decimal places. Reject empty, negative, malformed or overflowing amounts before changing the order. Initial limits proposed for practice are ₱1–₱9,999.99 per kg and 1–99,999 g per input. Require a positive charge. Validate custom budgets against the weight limits.
 
-- **Weight** combines taps only within the same unconfirmed selection. Each press of OK creates an independent removable line, even for repeated products. Multiply the combined grams by centavos per kg, divide by 1,000 and round half up once per line. Undo affects the pending weight only. Removing a confirmed item deletes that single draft line and clears stale cash input.
-- **Budget** preserves each entered amount separately. Estimate grams by multiplying budget centavos by 1,000 and dividing by the rate, rounding to the nearest gram. ₱100 of pork displays about 357 g. Repricing 357 g would incorrectly charge ₱99.96.
+- **Weight** uses one selection per item. Each confirmation on Sell creates an independent removable line, even for repeated products. Multiply grams by centavos per kg, divide by 1,000 and round half up once per line. Removing a confirmed item deletes that single draft line and clears stale cash input.
+- **Budget** preserves each entered amount separately. Estimate grams by multiplying budget centavos by 1,000 and dividing by the rate, rounding to the nearest gram. ₱100 of Item A displays about 357 g. Repricing 357 g would incorrectly charge ₱99.96.
 - **Payment** sums line charges. For a short payment show the difference still due. Otherwise show cash minus total. Disable repeated submission immediately. Within one Room transaction, re-read the draft and revision, validate payment, insert the receipt and snapshots, then clear that draft. A retry with the same ID returns the original receipt. On failure keep the draft and show a retry action.
 - **History** uses the stored business date at payment. Index by date and time and show newest first. Count paid receipts once and sum charged totals. Neither change nor unfinished orders count as sales. A day with no sales shows ₱0 and zero receipts.
-- **Corrections** are allowed on the draft. The initial paid receipt is read-only. Before replacing any real record book, decide how to handle mistakes after payment. A confirmed void with a reason and an audit trail is a possible later feature.
+- **Corrections** to individual lines happen in Sell before payment. A confirmed void excludes an entire receipt from paid sales, including the average, product totals and latest receipt. The original receipt stays available under Voided with its original number. Room schema 2 adds a nullable void time. Backups use format 2 and the reader also accepts format 1.
 
 ## 5. Agent orchestration
 
@@ -145,7 +147,7 @@ The lead owns shared interfaces, navigation, theme, Gradle, manifest, integratio
 | --- | --- | --- | --- | --- |
 | 0 · Environment | Check SDK, JDK and CLI | Check dependency compatibility | Verify emulator and phone readiness | Passed on Sukilo_API_37. Verify the owner's phone before live use. |
 | 1 · Foundation | Define domain values and validation | Sketch Room records and repository operations | Write independent examples from section 6 | Lead creates one Compose project on a topic branch, agrees on interfaces and wires a blank screen. Sync, build and launch on one target. |
-| 2 · Pricing and storage | Implement pricing, OK, Undo, removal and change | Build Room v1, seed once, archive and persist drafts | Run numeric, invalid input and database reopening tests | Integrate with real storage. Verify no sample sales and no accidental reseeding. |
+| 2 · Pricing and storage | Implement pricing, OK, deselection, removal and change | Migrate Room, seed once, archive and persist drafts | Run numeric, invalid input and database reopening tests | Integrate with real storage. Verify no sample sales and no accidental reseeding. |
 | 3 · Products and Sell | Build product list and edit form | Build text tiles, weight, budget, custom input, pending preview, explicit OK and removable order lines | Exercise touch targets, keyboard, large text and rapid taps | Complete a mixed draft through the UI. Navigation and restart preserve it. |
 | 4 · Receipt and Sales | Implement checkout transaction, history queries and duplicate protection | Build payment, paid receipt and sales table against agreed interfaces | Test short cash, double taps, failed writes and midnight | A paid order appears exactly once. Repricing and archiving leave its receipt unchanged. |
 | 5 · Recovery | Validate migrations, draft ordering and process recovery | Implement user-controlled backup, validation and import | Test airplane mode, interrupted writes, corrupt import and signed update on test data | Verify a restore to a separate test install with matching receipts, totals and next number. |
@@ -165,7 +167,7 @@ The lead owns shared interfaces, navigation, theme, Gradle, manifest, integratio
 | --- | --- |
 | 0 | Identify what the IDE, JDK, Android SDK, Gradle and emulator each do. |
 | 1 | Trace a screen from the activity to a Compose function. Find one dependency in the version catalog. |
-| 2 | Predict the charge for two quarter-kilo taps at ₱100.02/kg. Compare it to the automated test. |
+| 2 | Compare one half-kilo line with two separately confirmed quarter-kilo lines at ₱100.02/kg. |
 | 3 | Follow a tap through the ViewModel and repository and explain why the UI updates. |
 | 4 | Trace what happens if the cashier hits Complete sale twice. Compare a receipt snapshot with the current product. |
 | 5 | Force-stop a test build, reopen it and explain the difference between UI state and saved data. |
@@ -173,30 +175,37 @@ The lead owns shared interfaces, navigation, theme, Gradle, manifest, integratio
 
 ## 6. Acceptance checks
 
-Run these with disposable data. The earlier mock-up illustrates the interaction. Android tests remain pending until the app exists.
+Run these checks with disposable data and the sample rates in section 1. Record results separately for each build.
 
 | ID | Action | Expected result |
 | --- | --- | --- |
 | A01 | Clean install, remove a product, close and reopen | Four starting products and zero receipts on first run. Removed product stays hidden. |
-| A02 | Pork → 1 kg → ½ kg → Undo → OK | Preview ₱420, then ₱280. Only OK adds a 1 kg line for ₱280. |
-| A03 | Intestines ¾ kg → OK, Head ¼ kg → OK | ₱75 plus ₱40 gives ₱115. |
-| A04 | Pork → By budget → ₱100 → OK, Liver → By weight → ½ kg → OK | About 357 g of pork charged at exactly ₱100, plus ₱60 liver. Total ₱160. |
-| A05 | Enter ₱150, then ₱200 for A04 | ₱10 still due and completion blocked, then ₱40 change. Exact cash gives zero change. |
+| A02 | Item A → 1 kg → ½ kg → OK | Preview ₱280, then ₱140. Only OK adds a ½ kg line for ₱140. |
+| A03 | Item C ¾ kg → OK, Item D ¼ kg → OK | ₱75 plus ₱40 gives ₱115. |
+| A04 | Item A → By budget → ₱100 → OK, Item B → ½ kg → OK | About 357 g of A charged at exactly ₱100, plus ₱60 for B. Total ₱160. |
+| A05 | Enter ₱150, then ₱200 for A04. Tap keypad OK for each amount. | Short shows −₱10 and completion is blocked, then change shows ₱40. Exact cash gives zero change. |
 | A06 | Complete A04 twice rapidly, restart and open Sales | Only one receipt. Daily total increases by ₱160 and count by one. |
-| A07 | Rename Pork and change the price to ₱300/kg, then reopen A04 | Prior receipt still says Pork at ₱280/kg. A new half kilo costs ₱150. |
-| A08 | At ₱100.02/kg, tap ¼ kg twice before OK | First tap is ₱25.01. Combined ½ kg is ₱50.01 after one rounding step. |
-| A09 | Enter 675 g at ₱280/kg, then try zero, negative or incomplete input | ₱189 for the valid item. Bad entries leave the draft unchanged. |
+| A07 | Rename Item A and change the price to ₱300/kg, then reopen A04 | Prior receipt still shows the old name and ₱280/kg. A new half kilo costs ₱150. |
+| A08 | At ₱100.02/kg, tap ¼ kg twice before OK, then choose ½ kg | First tap previews ₱25.01. The second clears the preview. Half a kilo costs ₱50.01. |
+| A09 | Enter 0.675 kg at ₱280/kg, then try zero, negative or incomplete input | ₱189 for the valid item. Bad entries leave the draft unchanged. |
 | A10 | Start a draft, scroll history, rotate, force-stop, reopen offline | Draft and history survive. No network is needed. |
 | A11 | Simulate a write failure before commit and an interruption just after commit | First case retains a retryable draft. Second case recovers one receipt without double counting. |
 | A12 | Finish one sale before midnight and another just after, then change device zone | Each appears on its original business date. Empty days show zero. |
 | A13 | Back up, restore to a separate test installation, attempt a corrupt import, then test an upgrade | All totals and receipt IDs match. Bad data leaves existing records intact. The next receipt ID is unique. |
-| A14 | Confirm ₱100 of pork. Select ½ kg liver, then OK. Remove only liver with ×. | ₱100 before OK, ₱160 after OK and ₱100 after removal. Checkout shows only pork. |
+| A14 | Confirm ₱100 of A. Select ½ kg of B, then OK. Remove only B with ×. | ₱100 before OK, ₱160 after OK and ₱100 after removal. Checkout shows only A. |
 | A15 | Confirm the same product twice as separate items. Remove one and then the other. | Two independently removable lines. The final removal returns the total to zero and disables checkout. |
-| A16 | Change product or mode before OK, then enter a custom weight and double-tap OK. | No charge for the abandoned choice. Just one line for the new weight. |
+| A16 | Change product or mode before confirmation. Enter a custom weight, tap keypad OK and double-tap OK on Sell. | The keypad updates the preview. Sell adds just one line for the new weight. |
+| A17 | Tap the order bin. Check the count and total. Choose No, then repeat and choose Yes. | No keeps the order intact. Yes clears only the unpaid order. |
+| A18 | Select an earlier date in Sales, open a paid receipt, cancel a void and then confirm it. Restart offline. | Cancel changes nothing. The original number appears in Voided on the original date. Paid totals fall once and later sales remain intact. |
+| A19 | Upgrade from 0.3.0 with a confirmed draft and saved receipts. Import a version 1 backup on a disposable installation, then void a sale and round-trip a version 2 backup. | The upgrade preserves confirmed lines, dates and receipt numbers. The version 2 backup retains the void. |
+| A20 | Leave Sell with a pending amount or leave checkout with cash entered, then return. | Confirmed lines remain. Pending selections and stale cash clear. |
+| A21 | Open all four keypads. Edit with backspace. Cancel with × and with Android Back. | The previous value or selection survives cancellation. No extra line, saved price or payment appears. |
+| A22 | Use ₱500 on a ₱200 order. Open the cash field, enter 350 and cancel. Repeat with OK. | Change remains ₱300 after cancellation and becomes ₱150 after OK. The sale is still unpaid. |
+| A23 | Try No, × and Android Back on discard, void and product removal. Then confirm removal of a sample product with Yes. | Cancellation leaves records and totals unchanged. Removing the product hides it from new orders and preserves prior receipts. |
 
 ### Verification and release
 
-From the future project root, the lead runs the [Gradle Wrapper](https://developer.android.com/build/building-cmdline) with the configured JDK. Run the device suite against an emulator first, then a disposable debug installation on the phone.
+From `android/`, the lead runs the [Gradle Wrapper](https://developer.android.com/build/building-cmdline) with the configured JDK. Run the device suite on a disposable emulator. For phone testing use the [QA checklist](Sukilo-device-check.md).
 
 ```powershell
 .\gradlew.bat --version
@@ -216,7 +225,7 @@ From the future project root, the lead runs the [Gradle Wrapper](https://develop
 | SDK and runtime | SDK platform 37.0, Build Tools 36.0.0, Platform Tools 37.0.1 and command-line tools 24.0 verified. Android Studio JBR 25.0.2 runs Gradle 9.5.0. The distribution matched the [published SHA-256](https://services.gradle.org/distributions/gradle-9.5.0-bin.zip.sha256) of `553c78f50dafcd54d65b9a444649057857469edf836431389695608536d6b746`. Use it for the wrapper distribution in Phase 1. |
 | Virtual device | The image matched Google's catalog before installation. ADB reported a ready Android 17 x86_64 device on API 37, the boot flag was 1 and the Settings package was available. |
 | Display controls | Tested changing the emulator from 1080 × 2400 at 420 dpi to 720 × 1520 with 130% font scale. Restored the original size and 100% font scale, verified both, then shut down the emulator. This tests the environment only. Repeat with the actual app. |
-| Prototype | The offline browser preview passed at 320 and 388 px. A clean local checkout showed the OK button and ₱130 change for ¼ kg of pork paid with ₱200. |
+| Prototype | The offline browser preview passed at 320 and 388 px. A clean local checkout showed the OK button and ₱130 change for ¼ kg at ₱280/kg paid with ₱200. |
 | Repository | The initial baseline passed the repository checker in a clean local clone. The checker also rejected a missing design link and an ignored database in an isolated index. The first public [GitHub check](https://github.com/DaeSaster/Sukilo/actions/runs/50621080004) passed. |
 | Outstanding work at Phase 0 | No physical device attached. Android app work starts in Phase 1. Room code generation and persistence tests follow in Phase 2. |
 
@@ -229,7 +238,8 @@ From the future project root, the lead runs the [Gradle Wrapper](https://develop
 - [x] Phase 1, issue #1 · Create the project under `android/`, verify the wrapper, resolve dependencies, run metadata checks, build the first debug APK and launch it on `Sukilo_API_37`.
 - [x] Validate inputs (#2), define [storage contracts](Sukilo-storage.md) (#3) and run Android CI (#4).
 - [x] Implement payment and draft recovery (#6), four screens and motion (#7), and verified backup and restore (#8).
-- [x] Run eight JVM tests and five API 37 emulator tests. Exercise 320 dp width and 130% text with a fractional order and cash change. Keep captures local.
+- [x] Earlier verification covered eight JVM tests and five API 37 emulator tests, including 320 dp width and 130% text with a fractional order and cash change. Keep captures local.
+- [ ] Verify 0.4.1 on the phone using the [device checklist](Sukilo-device-check.md). Check Strawberry branding, four numeric sheets, payment shortcuts and all three confirmation dialogs.
 - [ ] Check the owner's physical phone API before finalizing minimum support.
 - [ ] Check the file picker and backup transfer between devices with sample data, test physical-device performance and verify release signing before live use. Defer debt and credit tracking.
 

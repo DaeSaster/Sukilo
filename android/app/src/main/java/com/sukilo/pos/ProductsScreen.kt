@@ -16,6 +16,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,16 +52,13 @@ fun ProductsScreen(register: Register, actions: Actions) {
                         if (products.size == 1) "1 product" else "${products.size} products",
                         modifier = Modifier.weight(1f), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                     )
-                    Row(
-                        Modifier.widthIn(max = 148.dp).heightIn(min = 48.dp)
-                            .clickable(role = Role.Button) { adding = true }
-                            .padding(vertical = 5.dp).panel(radius = 9.dp, raised = false)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Canvas(
+                        Modifier.size(48.dp).panel(radius = 11.dp, raised = false)
+                            .semantics { contentDescription = "Add product" }
+                            .clickable(role = Role.Button) { adding = true }.padding(14.dp),
                     ) {
-                        Text("+", color = Ink, fontSize = 18.sp)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Add product", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        drawLine(Ink, Offset(0f, center.y), Offset(size.width, center.y), 2.dp.toPx())
+                        drawLine(Ink, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx())
                     }
                 }
                 HorizontalDivider(color = Outline)
@@ -68,7 +67,7 @@ fun ProductsScreen(register: Register, actions: Actions) {
                 } else {
                     Column(Modifier.padding(horizontal = 14.dp).animateContentSize()) {
                         Row(
-                            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, end = 44.dp),
+                            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, end = 58.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text("PRODUCT NAME", Modifier.weight(1f), fontFamily = Mono, fontSize = 12.sp)
@@ -98,8 +97,7 @@ fun ProductsScreen(register: Register, actions: Actions) {
 @Composable
 private fun ProductRow(product: Product, onEdit: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(role = Role.Button, onClick = onEdit)
-            .semantics { contentDescription = "Edit ${product.name}" }.padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -113,7 +111,11 @@ private fun ProductRow(product: Product, onEdit: () -> Unit) {
             Text(product.name, Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(price, color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
-        Canvas(Modifier.size(34.dp).panel(radius = 9.dp, raised = false).padding(9.dp)) {
+        Canvas(
+            Modifier.size(48.dp).panel(Lilac, radius = 11.dp)
+                .semantics { contentDescription = "Edit ${product.name}" }
+                .clickable(role = Role.Button, onClick = onEdit).padding(13.dp),
+        ) {
             val unit = size.width / 20
             drawPath(Path().apply {
                 moveTo(2 * unit, 18 * unit)
@@ -138,6 +140,7 @@ private fun ProductEditor(
     var name by rememberSaveable(current?.id) { mutableStateOf(current?.name.orEmpty()) }
     var amount by rememberSaveable(current?.id) { mutableStateOf(current?.let { decimal(it.rate) }.orEmpty()) }
     var removing by rememberSaveable(current?.id) { mutableStateOf(false) }
+    var editingRate by rememberSaveable(current?.id) { mutableStateOf(false) }
     val rate = parseMoney(amount)
     val trimmed = name.trim()
     val nameError = when {
@@ -148,21 +151,19 @@ private fun ProductEditor(
             "$trimmed is already in your price list."
         else -> null
     }
-    val rateOk = rate != null && rate in 100L..999_999L
+    fun validRate(value: Long?) = value != null && value in 100L..999_999L
     if (removing && current != null) {
-        EditorDialog(
-            title = "Remove product?", confirm = "Remove", cancel = "Keep", danger = true,
-            dismiss = { removing = false },
-            accept = { actions.archive(current.id); dismiss() },
-        ) {
-            Text("${current.name} will disappear from Sell. Items already in the order and paid receipts keep their names and prices.")
-        }
+        ConfirmAction(
+            title = "Remove product?", label = current.name, amount = "${money(current.rate)}/kg",
+            onDismiss = { removing = false },
+            onConfirm = { actions.archive(current.id); dismiss() },
+        )
         return
     }
     EditorDialog(
         title = if (current == null) "Add product" else "Edit product",
         confirm = "Save product", dismiss = dismiss,
-        enabled = trimmed.isNotEmpty() && nameError == null && rateOk,
+        enabled = trimmed.isNotEmpty() && nameError == null && validRate(rate),
         accept = {
             if (rate != null) {
                 actions.saveProduct(current?.id, trimmed, rate)
@@ -171,11 +172,37 @@ private fun ProductEditor(
         },
     ) {
         EditorField("Product name", "productName", name, { name = it }, error = nameError)
-        EditorField("Price per kg", "productRate", amount, { amount = it }, unit = "₱ / kg",
-            error = if (amount.isNotEmpty() && !rateOk) "Enter ₱1 to ₱9,999.99 with up to two decimal places." else null)
+        val focus = LocalFocusManager.current
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Price per kg", color = Ink, fontSize = 14.sp, lineHeight = 18.sp)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 54.dp).panel(Ice, 10.dp, raised = false)
+                    .testTag("productRate").semantics { contentDescription = "Price per kg" }
+                    .clickable(role = Role.Button) {
+                        focus.clearFocus()
+                        editingRate = true
+                    }.padding(13.dp, 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(rate?.let(::money) ?: "₱", Modifier.weight(1f), color = Ocean,
+                    fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                Text("per kg", color = Muted, fontSize = 14.sp)
+            }
+        }
         if (current != null) {
             Text("Changes apply to new items only.", color = Ink, fontSize = 13.sp)
             TextButton(onClick = { removing = true }) { Text("Remove product", color = Berry) }
         }
+    }
+    if (editingRate) {
+        NumericDialog(
+            title = "Price per kg", initial = "", unit = "₱ / kg", decimals = 2, maxWhole = 4,
+            isValid = { validRate(parseMoney(it)) },
+            onDismiss = { editingRate = false },
+            onSubmit = {
+                amount = it
+                editingRate = false
+            },
+        )
     }
 }

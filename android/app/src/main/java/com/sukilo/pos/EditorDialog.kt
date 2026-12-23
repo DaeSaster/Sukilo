@@ -23,11 +23,68 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ConfirmAction(
+    title: String,
+    label: String,
+    amount: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            Modifier.imePadding().padding(20.dp).widthIn(max = 420.dp).fillMaxWidth()
+                .panel(radius = 16.dp).verticalScroll(rememberScrollState()),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().background(Rose).heightIn(min = 62.dp)
+                    .padding(start = 18.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title, Modifier.weight(1f).padding(vertical = 10.dp).semantics { heading() },
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Berry,
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("confirmClose").semantics { contentDescription = "Close" },
+                ) {
+                    Text("×", fontSize = 24.sp, color = Berry)
+                }
+            }
+            HorizontalDivider(color = Outline)
+            FlowRow(
+                Modifier.fillMaxWidth().padding(18.dp, 26.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, Modifier.padding(end = 12.dp), fontWeight = FontWeight.Bold, color = Ink)
+                Text(
+                    amount, color = Ink,
+                    fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 18.dp)
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ActionButton("No", onDismiss, Modifier.weight(1f).fillMaxHeight().testTag("confirmNo"), color = Paper)
+                ActionButton("Yes", onConfirm, Modifier.weight(1f).fillMaxHeight().testTag("confirmYes"), color = Rose)
+            }
+        }
+    }
+}
 
 @Composable
 fun EditorDialog(
@@ -107,7 +164,6 @@ internal fun EditorField(
     tag: String,
     value: String,
     onChange: (String) -> Unit,
-    unit: String? = null,
     error: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -116,16 +172,12 @@ internal fun EditorField(
             value = value, onValueChange = onChange,
             modifier = Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = label },
             shape = RoundedCornerShape(10.dp),
-            keyboardOptions = if (unit == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                else KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             singleLine = true, isError = error != null,
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = Outline, focusedBorderColor = Ink,
                 errorContainerColor = Rose.copy(alpha = .32f), errorBorderColor = Berry,
             ),
-            suffix = if (unit == null) null else {
-                { Text(unit, color = Ink, fontSize = 14.sp) }
-            },
         )
         if (error != null) Text(error, color = Berry, fontSize = 13.sp, lineHeight = 18.sp)
     }
