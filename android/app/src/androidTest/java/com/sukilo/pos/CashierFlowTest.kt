@@ -3,6 +3,7 @@ package com.sukilo.pos
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
+import androidx.test.espresso.Espresso.pressBack
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -46,7 +47,21 @@ class CashierFlowTest {
     private fun customCash(amount: String) {
         reveal("receiptList", hasTestTag("cashInput")).performClick()
         digits(amount)
-        press("useCash")
+        press("numericSubmit")
+    }
+
+    private fun verifyConfirmation(title: String, open: () -> Unit) {
+        for (cancel in listOf("confirmNo", "confirmClose", "back")) {
+            open()
+            await(hasText(title))
+            if (cancel == "back") pressBack() else press(cancel)
+            screen.waitUntil(timeoutMillis = 10_000) {
+                screen.onAllNodesWithTag("confirmYes").fetchSemanticsNodes().isEmpty()
+            }
+        }
+        open()
+        await(hasText(title))
+        press("confirmYes")
     }
 
     private fun readRegister(): Register =
@@ -75,6 +90,8 @@ class CashierFlowTest {
         verifySelectionsAndDiscard()
         press("product-1")
         tap("Custom kg")
+        await(hasTestTag("numericSubmit")).assertIsNotEnabled()
+        screen.onNodeWithTag("numericClear").assertDoesNotExist()
         digits("0.625")
         await(hasTestTag("cashKey1")).assertIsNotEnabled()
         press("numericSubmit")
@@ -117,14 +134,22 @@ class CashierFlowTest {
         reveal("receiptList", hasTestTag("cash500")).performClick()
         await(hasTestTag("paymentDifference") and hasText("₱340"))
         reveal("receiptList", hasTestTag("cashInput")).performClick()
-        press("useCash")
+        press("numericSubmit")
         reveal("receiptList", hasTestTag("cash500")).assertIsSelected()
         reveal("receiptList", hasTestTag("cash1000")).performClick()
         await(hasTestTag("paymentDifference") and hasText("₱840"))
         reveal("receiptList", hasTestTag("cashInput")).performClick()
         press("cashKey1")
-        screen.runOnIdle { screen.activity.onBackPressedDispatcher.onBackPressed() }
+        await(hasTestTag("numericBuffer")).assertTextEquals("1")
+        press("numericClose")
+        reveal("receiptList", hasTestTag("cash1000")).assertIsSelected()
         await(hasTestTag("paymentDifference") and hasText("₱840"))
+        reveal("receiptList", hasTestTag("cashInput")).performClick()
+        repeat(4) { press("cashBackspace") }
+        press("numericSubmit")
+        await(hasTestTag("paymentDifference") and hasText("—"))
+        await(hasTestTag("completeSale")).assertIsNotEnabled()
+        reveal("receiptList", hasTestTag("cash1000")).assertIsNotSelected()
         customCash("200.25")
         await(hasTestTag("paymentDifference") and hasText("₱40.25"))
         reveal("receiptList", hasContentDescription("Edit order")).performClick()
@@ -187,6 +212,16 @@ class CashierFlowTest {
         }
         assertEquals(sale, readRegister().receipts.single())
         verifyVoiding(sale)
+
+        val saved = readRegister()
+        tap("Products")
+        await(hasContentDescription("Edit Liver")).performClick()
+        verifyConfirmation("Remove product?") { tap("Remove product") }
+        screen.waitUntil(timeoutMillis = 20_000) { readRegister().products.size == 3 }
+        val edited = readRegister()
+        assertEquals(saved.products.filterNot { it.id == 2L }, edited.products)
+        assertEquals(saved.receipts, edited.receipts)
+        assertEquals(saved.draft.copy(revision = saved.draft.revision + 1), edited.draft)
     }
 
     private fun verifySelectionsAndDiscard() {
@@ -205,7 +240,9 @@ class CashierFlowTest {
         await(hasText("OK")).assertIsNotEnabled()
         tap("Custom ₱")
         digits("20")
-        press("numericClear")
+        press("cashBackspace")
+        press("cashBackspace")
+        await(hasTestTag("numericSubmit")).assertIsNotEnabled()
         digits("125")
         press("numericSubmit")
         await(hasText("≈ 446 g · ₱125"))
@@ -216,11 +253,10 @@ class CashierFlowTest {
         press("product-1")
         tap("¼ kg")
         tap("OK")
-        reveal("sellList", hasTestTag("discardOrder")).performClick()
-        tap("Keep order")
-        await(hasTestTag("order-total") and hasText("₱70"))
-        reveal("sellList", hasTestTag("discardOrder")).performClick()
-        tap("Discard all")
+        verifyConfirmation("Discard order?") {
+            await(hasTestTag("order-total") and hasText("₱70"))
+            reveal("sellList", hasTestTag("discardOrder")).performClick()
+        }
         await(hasTestTag("order-total") and hasText("₱0"))
         await(hasContentDescription("Checkout")).assertIsNotEnabled()
     }
@@ -229,11 +265,10 @@ class CashierFlowTest {
         val draft = readRegister().draft
         tap("Sales")
         reveal("salesList", hasTestTag("receipt-${sale.number}")).performClick()
-        reveal("receiptList", hasTestTag("voidSale")).performClick()
-        tap("Keep sale")
-        assertEquals(sale, readRegister().receipts.single())
-        reveal("receiptList", hasTestTag("voidSale")).performClick()
-        await(hasText("Void sale") and hasAnyAncestor(isDialog()) and isEnabled()).performClick()
+        verifyConfirmation("Void sale?") {
+            assertEquals(sale, readRegister().receipts.single())
+            reveal("receiptList", hasTestTag("voidSale")).performClick()
+        }
         screen.waitUntil(timeoutMillis = 20_000) {
             readRegister().receipts.single().voidedAt != null
         }

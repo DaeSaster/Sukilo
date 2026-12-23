@@ -151,21 +151,19 @@ private fun ProductEditor(
             "$trimmed is already in your price list."
         else -> null
     }
-    val rateOk = rate != null && rate in 100L..999_999L
+    fun validRate(value: Long?) = value != null && value in 100L..999_999L
     if (removing && current != null) {
-        EditorDialog(
-            title = "Remove product?", confirm = "Remove", cancel = "Keep", danger = true,
-            dismiss = { removing = false },
-            accept = { actions.archive(current.id); dismiss() },
-        ) {
-            Text("${current.name} will disappear from Sell. Items already in the order and paid receipts keep their names and prices.")
-        }
+        ConfirmAction(
+            title = "Remove product?", label = current.name, amount = "${money(current.rate)}/kg",
+            onDismiss = { removing = false },
+            onConfirm = { actions.archive(current.id); dismiss() },
+        )
         return
     }
     EditorDialog(
         title = if (current == null) "Add product" else "Edit product",
         confirm = "Save product", dismiss = dismiss,
-        enabled = trimmed.isNotEmpty() && nameError == null && rateOk,
+        enabled = trimmed.isNotEmpty() && nameError == null && validRate(rate),
         accept = {
             if (rate != null) {
                 actions.saveProduct(current?.id, trimmed, rate)
@@ -199,12 +197,7 @@ private fun ProductEditor(
     if (editingRate) {
         NumericDialog(
             title = "Price per kg", initial = "", unit = "₱ / kg", decimals = 2, maxWhole = 4,
-            context = trimmed.ifEmpty { "New product" }, submit = "Use price",
-            preview = { input ->
-                parseMoney(input)?.takeIf { it in 100L..999_999L }?.let {
-                    if (rate == null) "Price per kg · ${money(it)}" else "Current price · ${money(rate)} / kg"
-                }
-            },
+            isValid = { validRate(parseMoney(it)) },
             onDismiss = { editingRate = false },
             onSubmit = {
                 amount = it

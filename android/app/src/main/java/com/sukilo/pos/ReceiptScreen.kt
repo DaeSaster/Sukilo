@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,29 +47,31 @@ fun ReceiptScreen(register: Register, paid: Receipt?, actions: Actions, busy: Bo
     var chosen by rememberSaveable(draft.id, total) { mutableIntStateOf(-1) }
     var voidPrompt by rememberSaveable(paid?.number) { mutableStateOf(false) }
     if (paid != null && paid.voidedAt == null && voidPrompt) {
-        EditorDialog(
-            "Void sale?", "Void sale", { voidPrompt = false },
-            { voidPrompt = false; actions.voidSale(paid.number) },
-            enabled = !busy, cancel = "Keep sale", danger = true,
-        ) {
-            Text("This removes the sale from your totals. The receipt stays in Sales as voided. This cannot be undone.")
-            Column(Modifier.fillMaxWidth().panel(Peach, raised = false).padding(12.dp)) {
-                Text("Receipt #${paid.number.toString().padStart(3, '0')} · ${paid.date}", color = Ink)
-                Text(money(paid.total), color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        ConfirmAction(
+            title = "Void sale?", label = "Receipt #" + paid.number.toString().padStart(3, '0'),
+            amount = money(paid.total), onDismiss = { voidPrompt = false },
+            onConfirm = {
+                if (voidPrompt && !busy) actions.voidSale(paid.number)
+                voidPrompt = false
+            },
+        )
     }
     // Start a just-completed sale at its cash/change row, even on long orders.
     // Receipts opened for review start at the header instead.
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (justPaid) lines.size + 3 else 0)
 
     if (showPad && takingCash) {
-        InlineCash(draft, busy, chosen, onCancel = { showPad = false }) { amount, shortcut ->
-            actions.cash(amount)
-            chosen = shortcut
-            showPad = false
-        }
-        return
+        NumericDialog(
+            title = "Cash received", initial = draft.cash, unit = "₱", decimals = 2, maxWhole = 15,
+            isValid = { parseMoney(it) != null || (it.isEmpty() && draft.cash.isNotEmpty()) },
+            onDismiss = { showPad = false },
+            onSubmit = { input ->
+                val amount = parseMoney(input)
+                if (amount != cash) chosen = -1
+                actions.cash(amount?.let { decimal(it) }.orEmpty())
+                showPad = false
+            },
+        )
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -328,7 +329,7 @@ private fun Difference(cash: Long?, total: Long, framed: Boolean = false, compac
 
 @Composable
 private fun CashEntry(
-    input: String, total: Long, busy: Boolean, chosen: Int, open: (() -> Unit)?, setCash: (Int, String) -> Unit,
+    input: String, total: Long, busy: Boolean, chosen: Int, open: () -> Unit, setCash: (Int, String) -> Unit,
 ) {
     val labels = listOf("Exact", "₱500", "₱1,000")
     val amounts = listOf(total, 50_000L, 100_000L)
@@ -337,19 +338,15 @@ private fun CashEntry(
         Row(Modifier.fillMaxWidth().background(Ice).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Cash received", Modifier.weight(.9f).padding(end = 6.dp), color = Ocean,
                 fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            val tap = if (open == null) Modifier else Modifier.clickable(!busy, role = Role.Button, onClick = open)
             Row(Modifier.weight(1.1f).heightIn(min = 48.dp).testTag("cashInput")
-                .panel(Paper, 10.dp, raised = false).then(tap)
+                .panel(Paper, 10.dp, raised = false).clickable(!busy, role = Role.Button, onClick = open)
                 .semantics { contentDescription = "Enter cash received" }.padding(horizontal = 9.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("₱", color = Ocean, fontSize = 17.sp)
+                Text("₱", color = UnitInk, fontSize = 17.sp)
                 Text(input, Modifier.weight(1f).testTag("checkoutAmount"), color = Ocean,
                     textAlign = TextAlign.End, fontWeight = FontWeight.Bold,
                     autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 25.sp),
                     maxLines = if (input.length > 12) 2 else 1)
-                if (open == null || input.isEmpty()) {
-                    Box(Modifier.padding(start = 2.dp).size(2.dp, 22.dp).background(Ocean))
-                }
             }
         }
         DottedRule()
@@ -367,31 +364,5 @@ private fun CashEntry(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun InlineCash(draft: Draft, busy: Boolean, chosen: Int, onCancel: () -> Unit, onDone: (String, Int) -> Unit) {
-    var input by rememberSaveable(draft.id) { mutableStateOf(draft.cash) }
-    var replace by rememberSaveable(draft.id) { mutableStateOf(true) }
-    var selected by rememberSaveable(draft.id) { mutableIntStateOf(chosen) }
-    BackHandler(onBack = onCancel)
-    val amount = input.removeSuffix(".")
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        AmountBand(if (draft.lines.size == 1) "1 item · Total" else "${draft.lines.size} items · Total",
-            money(draft.total), Peach, Ink, "receiptTotal", Modifier.panel(Peach), compact = true)
-        CashEntry(input, draft.total, busy, selected, open = null) { index, value ->
-            input = value
-            selected = index
-            replace = true
-        }
-        Difference(parseMoney(amount), draft.total, framed = true, compact = true)
-        NumberKeys({ input }, 2, 15, replaceNext = { replace }) {
-            replace = false
-            selected = -1
-            input = it
-        }
-        ActionButton("Done", { onDone(amount, selected) }, Modifier.fillMaxWidth().testTag("useCash"), !busy)
     }
 }

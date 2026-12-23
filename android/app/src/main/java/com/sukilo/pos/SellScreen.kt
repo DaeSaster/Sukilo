@@ -58,23 +58,14 @@ fun SellScreen(register: Register, actions: Actions) {
         CustomAmount(product, draft, actions) { custom = false }
     }
     if (discard && draft.lines.isNotEmpty()) {
-        EditorDialog(
-            title = "Discard order?", confirm = "Discard all", cancel = "Keep order", danger = true,
-            dismiss = { discard = false },
-            accept = {
+        ConfirmAction(
+            title = "Discard order?", label = itemCount(draft.lines.size), amount = money(draft.total),
+            onDismiss = { discard = false },
+            onConfirm = {
                 discard = false
                 actions.discard()
             },
-        ) {
-            Text("Remove all items and start a new order? This cannot be undone.", color = Ink)
-            Row(
-                Modifier.fillMaxWidth().panel(Peach, 10.dp, raised = false).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("${itemCount(draft.lines.size)} · Total", Modifier.weight(1f), color = Ink)
-                Text(money(draft.total), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-            }
-        }
+        )
     }
     Column(Modifier.fillMaxSize().background(Cream)) {
         LazyColumn(
@@ -303,15 +294,8 @@ private fun CustomAmount(product: Product, draft: Draft, actions: Actions, dismi
         title = if (byWeight) "Custom weight" else "Custom budget",
         initial = "", unit = if (byWeight) "kg" else "₱",
         decimals = if (byWeight) 3 else 2, maxWhole = if (byWeight) 2 else 7,
-        submit = if (byWeight) "Use weight" else "Use budget",
-        preview = { input ->
-            parse(input)?.let { price(product, draft.mode, it) }?.let { line ->
-                if (byWeight) "Item price · ${money(line.amount)}"
-                else "Estimated weight · ${line.quantity()}"
-            }
-        },
+        isValid = { input -> parse(input)?.let { price(product, draft.mode, it) } != null },
         onDismiss = dismiss,
-        context = "${product.name} · ${money(product.rate)} per kg",
         onSubmit = { input ->
             parse(input)?.let { actions.enter(it, replace = true) }
             dismiss()
