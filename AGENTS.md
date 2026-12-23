@@ -14,7 +14,7 @@ Read the [GitHub workflow](outputs/Sukilo-GitHub-workflow.md) and [current phase
 
 Review the changed code and its callers. For each concrete regression, identify the affected lines, describe the cashier action that triggers it and explain the impact. Check for a regression test. Use synthetic examples and avoid including real receipts, credentials or identifiers in findings.
 
-- **Money.** Use integer centavos and grams. Round a confirmed weight line once, half up. Two ¼ kg taps before OK at ₱100.02/kg must total ₱50.01. A ₱100 budget stays ₱100 even if the displayed weight is rounded.
+- **Money.** Use integer centavos and grams. Round a confirmed weight line once, half up. A second tap on the same preset clears it. A different preset replaces it. At ₱100.02/kg, ½ kg costs ₱50.01. Preserve support for reading legacy drafts with multiple weight taps. A ₱100 budget stays ₱100 even if the displayed weight is rounded.
 - **Order state.** Pending selections must not change the total. Rapid duplicate confirmation adds one line. A fresh selection followed by OK adds another line. Removing a line clears stale cash and never changes a paid receipt.
 - **Payment.** A short payment cannot complete. A retry, rapid tap or interrupted write must never duplicate a receipt, lose the draft before commit or count change as revenue.
 - **Stored records.** Preserve original names, prices, dates and quantities after product changes, restarts, migrations and recovery. Flag destructive fallbacks or imports that can overwrite valid data without validation.

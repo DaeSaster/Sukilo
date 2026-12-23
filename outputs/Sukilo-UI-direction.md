@@ -1,5 +1,7 @@
 # Sukilo | Market daybook
 
+This page describes the original prototype. For the current Android workflow, see the [implementation plan](Sukilo-plan.md) and [phone checklist](Sukilo-device-check.md).
+
 **Sukilo** combines suki and kilo. The owner chose this spelling for the app and project. The lowercase logo is a styling choice.
 
 [Try the four screens](./Sukilo-preview.html) · [View the full image](./Sukilo-four-screens.png) · [Implementation plan](./Sukilo-plan.md)
@@ -9,9 +11,9 @@
 ## Interaction for review
 
 1. On **Products**, edit names and kilo prices or tap Start selling. The product tiles use text, so a rename needs no new artwork.
-2. On **Sell**, choose Pork, By budget and ₱100. The pending item shows about 357 g. Tap **OK** to put it on the order.
-3. Choose Liver, By weight and ½ kg. Check the ₱60 preview beside the pink OK button. The confirmed order is still ₱100. OK brings it to ₱160.
-4. Use **×** to remove a confirmed line before checkout. Removing liver leaves ₱100. Add it back to continue the example. Every OK creates a separate line, even if it repeats a product.
+2. On **Sell**, choose the ₱280/kg item, By budget and ₱100. The pending item shows about 357 g. Tap **OK** to put it on the order.
+3. Choose the ₱120/kg item, By weight and ½ kg. Check the ₱60 preview beside the pink OK button. The confirmed order is still ₱100. OK brings it to ₱160.
+4. Use **×** to remove a confirmed line before checkout. Removing the second item leaves ₱100. Add it back to continue the example. Every OK creates a separate line, even if it repeats a product.
 5. **Checkout** opens **Receipt**. Enter ₱200 and read ₱40 change. The cashier can still edit or remove items. **Complete sale** saves one simulated payment and marks the slip paid.
 6. **Sales** lists the day's receipts and total. Tap a row to reopen the original slip. Three sample receipts illustrate the table. Refreshing the mock-up resets its data.
 
