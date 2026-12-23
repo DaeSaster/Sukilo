@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper">#FFFEFC</color>
+    <color name="launcher_background">#FFF9F2</color>
     <style name="Theme.Sukilo" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:windowLightStatusBar">true</item>
