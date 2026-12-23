@@ -10,7 +10,7 @@ if ($folder.LinkType -eq 'Junction') { $folder = Get-Item -LiteralPath ($folder.
 $root = $folder.Parent.FullName
 . (Join-Path $root 'tools\Enter-Sukilo.ps1')
 $avdName = 'Sukilo_API_37'
-$apk = Join-Path $root 'outputs\Sukilo-0.4.0-debug.apk'
+$apk = Join-Path $root 'outputs\Sukilo-0.4.1-debug.apk'
 if (-not (Test-Path -LiteralPath $apk)) {
     $apk = Join-Path $root 'android\app\build\outputs\apk\debug\app-debug.apk'
 }
