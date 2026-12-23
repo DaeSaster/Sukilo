@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -107,7 +106,6 @@ internal fun EditorField(
     tag: String,
     value: String,
     onChange: (String) -> Unit,
-    unit: String? = null,
     error: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -116,16 +114,12 @@ internal fun EditorField(
             value = value, onValueChange = onChange,
             modifier = Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = label },
             shape = RoundedCornerShape(10.dp),
-            keyboardOptions = if (unit == null) KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                else KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             singleLine = true, isError = error != null,
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = Outline, focusedBorderColor = Ink,
                 errorContainerColor = Rose.copy(alpha = .32f), errorBorderColor = Berry,
             ),
-            suffix = if (unit == null) null else {
-                { Text(unit, color = Ink, fontSize = 14.sp) }
-            },
         )
         if (error != null) Text(error, color = Berry, fontSize = 13.sp, lineHeight = 18.sp)
     }

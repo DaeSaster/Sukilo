@@ -61,6 +61,8 @@ fun SalesScreen(register: Register, actions: Actions) {
     var selected by rememberSaveable(register.zone) { mutableStateOf<String?>(null) }
     val date = selected?.let(LocalDate::parse) ?: today
     val sales = remember(date, register.receipts) { DailySales(register.receipts, date) }
+    var showVoided by rememberSaveable { mutableStateOf(false) }
+    val visible = if (showVoided) sales.voided else sales.receipts
     val inProgress = register.draft.lines.isNotEmpty() || register.draft.taps.isNotEmpty()
     Column(Modifier.fillMaxSize().background(Cream)) {
         MarketHeader("Sales")
@@ -75,6 +77,21 @@ fun SalesScreen(register: Register, actions: Actions) {
                     Column(Modifier.padding(horizontal = 14.dp)) {
                         DateControl(date, today) { selected = if (it == today) null else it.toString() }
                         DaySummary(sales, compact)
+                        Row(Modifier.padding(top = 12.dp).fillMaxWidth().panel(radius = 10.dp, raised = false)) {
+                            for (voided in listOf(false, true)) {
+                                val active = showVoided == voided
+                                val fill = if (!active) Paper else if (voided) Rose else Aqua
+                                Box(Modifier.weight(1f).heightIn(min = 48.dp).background(fill)
+                                    .testTag(if (voided) "filterVoided" else "filterPaid")
+                                    .selectable(active, role = Role.Tab) { showVoided = voided },
+                                    contentAlignment = Alignment.Center) {
+                                    Text(if (voided) "Voided (${sales.voided.size})" else "Paid (${sales.receipts.size})",
+                                        color = if (active && voided) Berry else Ink, fontSize = 15.sp)
+                                }
+                            }
+                        }
+                        if (showVoided) Text("Excluded from sales totals", color = Berry, fontSize = 13.sp,
+                            modifier = Modifier.padding(top = 8.dp))
                         if (!compact) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
                                 LedgerLabel("RECEIPT", Modifier.weight(1f))
@@ -85,12 +102,15 @@ fun SalesScreen(register: Register, actions: Actions) {
                         }
                     }
                 }
-                if (sales.receipts.isEmpty()) {
-                    item(key = "empty") { EmptyLedger("No sales on this date", "Paid receipts appear here.") }
+                if (visible.isEmpty()) {
+                    item(key = "empty") {
+                        if (showVoided) EmptyLedger("No voids on this date", "Voids appear under the original sale date.")
+                        else EmptyLedger("No sales on this date", "Paid receipts appear here.")
+                    }
                 }
-                items(sales.receipts, key = { it.number }) { receipt ->
+                items(visible, key = { it.number }) { receipt ->
                     SaleRow(receipt, register.zone, compact) { actions.openReceipt(receipt.number) }
-                    if (receipt != sales.receipts.last()) Box(Modifier.padding(horizontal = 14.dp)) { DashedRule() }
+                    if (receipt != visible.last()) Box(Modifier.padding(horizontal = 14.dp)) { DashedRule() }
                 }
             }
         }
@@ -248,7 +268,7 @@ private fun DaySummary(sales: DailySales, compact: Boolean) {
 
 @Composable
 private fun SaleRow(receipt: Receipt, zone: String, compact: Boolean, open: () -> Unit) {
-    val number = "#" + receipt.number.toString().padStart(3, '0')
+    val number = (if (receipt.voidedAt == null) "#" else "Void #") + receipt.number.toString().padStart(3, '0')
     val amount = money(receipt.total)
     val time = timeLabel(receipt, zone)
     Row(

@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,9 +46,32 @@ fun ReceiptScreen(register: Register, paid: Receipt?, actions: Actions, busy: Bo
     val takingCash = paid == null && lines.isNotEmpty() && draft.taps.isEmpty()
     var showPad by rememberSaveable(draft.id) { mutableStateOf(false) }
     var chosen by rememberSaveable(draft.id, total) { mutableIntStateOf(-1) }
+    var voidPrompt by rememberSaveable(paid?.number) { mutableStateOf(false) }
+    if (paid != null && paid.voidedAt == null && voidPrompt) {
+        EditorDialog(
+            "Void sale?", "Void sale", { voidPrompt = false },
+            { voidPrompt = false; actions.voidSale(paid.number) },
+            enabled = !busy, cancel = "Keep sale", danger = true,
+        ) {
+            Text("This removes the sale from your totals. The receipt stays in Sales as voided. This cannot be undone.")
+            Column(Modifier.fillMaxWidth().panel(Peach, raised = false).padding(12.dp)) {
+                Text("Receipt #${paid.number.toString().padStart(3, '0')} · ${paid.date}", color = Ink)
+                Text(money(paid.total), color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
     // Start a just-completed sale at its cash/change row, even on long orders.
     // Receipts opened for review start at the header instead.
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (justPaid) lines.size + 3 else 0)
+
+    if (showPad && takingCash) {
+        InlineCash(draft, busy, chosen, onCancel = { showPad = false }) { amount, shortcut ->
+            actions.cash(amount)
+            chosen = shortcut
+            showPad = false
+        }
+        return
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val narrow = maxWidth.value / LocalDensity.current.fontScale < 345f
@@ -85,9 +110,9 @@ fun ReceiptScreen(register: Register, paid: Receipt?, actions: Actions, busy: Bo
                                     Difference(paid.cash, total)
                                 }
                             } else if (takingCash) {
-                                CashEntry(cash, total, busy, chosen, custom = { showPad = true }) { index, amount ->
+                                CashEntry(draft.cash, total, busy, chosen, open = { showPad = true }) { index, amount ->
                                     chosen = index
-                                    actions.cash(decimal(amount))
+                                    actions.cash(amount)
                                 }
                             } else {
                                 Text("Confirm or undo the pending item in Sell before taking payment.")
@@ -95,6 +120,21 @@ fun ReceiptScreen(register: Register, paid: Receipt?, actions: Actions, busy: Bo
                             if (lines.any { it.mode == Mode.BUDGET }) {
                                 Text("≈ Estimated weight for a fixed budget.", Modifier.padding(top = 12.dp),
                                     fontSize = 13.sp, color = Ink)
+                            }
+                            if (paid != null) {
+                                if (paid.voidedAt == null) {
+                                    Row(Modifier.padding(top = 8.dp).fillMaxWidth().heightIn(min = 48.dp)
+                                        .testTag("voidSale").clickable(!busy, role = Role.Button) { voidPrompt = true },
+                                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                        BinIcon()
+                                        Spacer(Modifier.width(7.dp))
+                                        Text("Void sale", color = Berry, fontWeight = FontWeight.Bold)
+                                    }
+                                } else {
+                                    Text("Excluded from sales totals", color = Berry, textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                            .panel(Rose, raised = false).padding(12.dp))
+                                }
                             }
                         }
                     }
@@ -122,13 +162,6 @@ fun ReceiptScreen(register: Register, paid: Receipt?, actions: Actions, busy: Bo
             }
         }
     }
-    if (showPad && takingCash && !busy) {
-        CashPad(total, close = { showPad = false }) { value ->
-            chosen = 3
-            actions.cash(decimal(value))
-            showPad = false
-        }
-    }
 }
 
 @Composable
@@ -138,11 +171,10 @@ private fun SlipHeading(paid: Receipt?, zone: String, count: Int, busy: Boolean,
         if (paid == null) {
             Text(if (count == 1) "1 item" else "$count items", Modifier.weight(1f),
                 color = Ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Row(Modifier.heightIn(min = 48.dp).clickable(!busy, role = Role.Button, onClick = edit)
-                .padding(vertical = 5.dp).panel(Lilac, 10.dp, raised = false).padding(12.dp, 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).panel(Lilac, 10.dp, raised = false)
+                .semantics { contentDescription = "Edit order" }
+                .clickable(!busy, role = Role.Button, onClick = edit), contentAlignment = Alignment.Center) {
                 Symbol(Mark.EDIT, Ink)
-                Text("Edit order", color = Ink, fontSize = 14.sp)
             }
         } else {
             Column(Modifier.weight(1f)) {
@@ -153,11 +185,14 @@ private fun SlipHeading(paid: Receipt?, zone: String, count: Int, busy: Boolean,
             }
             val stamp = remember { Animatable(1.16f) }
             LaunchedEffect(stamp) { stamp.animateTo(1f, tween(190)) }
-            Row(Modifier.rotate(-4f).scale(stamp.value).background(Mint, RoundedCornerShape(7.dp))
-                .border(1.dp, Leaf, RoundedCornerShape(7.dp)).padding(9.dp, 6.dp),
+            val voided = paid.voidedAt != null
+            val stampColor = if (voided) Berry else Leaf
+            Row(Modifier.rotate(-4f).scale(stamp.value).background(if (voided) Rose else Mint, RoundedCornerShape(7.dp))
+                .border(1.dp, stampColor, RoundedCornerShape(7.dp)).padding(9.dp, 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Symbol(Mark.CHECK, Leaf)
-                Text("PAID", Modifier.testTag("paidStamp"), fontSize = 13.sp, color = Leaf)
+                if (!voided) Symbol(Mark.CHECK, Leaf)
+                Text(if (voided) "VOIDED" else "PAID", Modifier.testTag(if (voided) "voidedStamp" else "paidStamp"),
+                    fontSize = 13.sp, color = stampColor)
             }
         }
     }
@@ -285,7 +320,7 @@ private fun AmountBand(
 private fun Difference(cash: Long?, total: Long, framed: Boolean = false, compact: Boolean = false) {
     val result = paymentFeedback(cash, total)
     val fill by androidx.compose.animation.animateColorAsState(result.fill, tween(140), label = "Payment status")
-    val icon = when { cash == null -> null; cash < total -> Mark.SHORT; else -> Mark.CHANGE }
+    val icon = when { cash == null || framed -> null; cash < total -> Mark.SHORT; else -> Mark.CHANGE }
     val frame = if (framed) Modifier.panel(fill, raised = false) else Modifier
     AmountBand(result.label, result.value, fill, result.ink, "paymentDifference",
         frame.semantics { liveRegion = LiveRegionMode.Polite }, icon, compact)
@@ -293,47 +328,70 @@ private fun Difference(cash: Long?, total: Long, framed: Boolean = false, compac
 
 @Composable
 private fun CashEntry(
-    cash: Long?, total: Long, busy: Boolean, chosen: Int, custom: () -> Unit, setCash: (Int, Long) -> Unit,
+    input: String, total: Long, busy: Boolean, chosen: Int, open: (() -> Unit)?, setCash: (Int, String) -> Unit,
 ) {
-    val amounts = listOf(total, 50_000L, 100_000L, null)
-    val labels = listOf("Exact", "₱500", "₱1,000", "Custom")
-    val tags = listOf("cashExact", "cash500", "cash1000", "cashCustom")
-    // When the order is exactly one bill, highlight only the key the cashier chose.
-    val selected = when {
-        cash == null -> -1
-        chosen == 3 || (chosen >= 0 && amounts[chosen] == cash) -> chosen
-        else -> amounts.indexOf(cash).takeIf { it >= 0 } ?: 3
-    }
+    val labels = listOf("Exact", "₱500", "₱1,000")
+    val amounts = listOf(total, 50_000L, 100_000L)
+    val tags = listOf("cashExact", "cash500", "cash1000")
     Column(Modifier.fillMaxWidth().panel()) {
-        AmountBand("Cash received", cash?.let(::money) ?: "₱0.00", Ice, Ocean, "checkoutAmount",
-            Modifier.testTag("cashInput").clickable(!busy, role = Role.Button, onClick = custom), Mark.EDIT)
-        DottedRule()
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(9.dp, 10.dp)) {
-            val cols = if (maxWidth.value / LocalDensity.current.fontScale < 304f) 2 else 4
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (group in labels.indices.chunked(cols)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (i in group) {
-                            val active = selected == i
-                            val color = if (active) Aqua else if (i == 3) Lilac else Paper
-                            Row(
-                                Modifier.weight(if (cols == 2) 1f else listOf(.91f, .96f, 1.04f, 1.15f)[i])
-                                    .heightIn(min = 48.dp).testTag(tags[i]).panel(color, 10.dp, raised = false)
-                                    .semantics { this.selected = active }
-                                    .clickable(!busy, role = Role.Button) {
-                                        val amount = amounts[i]
-                                        if (amount == null) custom() else setCash(i, amount)
-                                    },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                if (active) Symbol(Mark.CHECK, Ink)
-                                Text(labels[i], color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
-                        }
-                    }
+        Row(Modifier.fillMaxWidth().background(Ice).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Cash received", Modifier.weight(.9f).padding(end = 6.dp), color = Ocean,
+                fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            val tap = if (open == null) Modifier else Modifier.clickable(!busy, role = Role.Button, onClick = open)
+            Row(Modifier.weight(1.1f).heightIn(min = 48.dp).testTag("cashInput")
+                .panel(Paper, 10.dp, raised = false).then(tap)
+                .semantics { contentDescription = "Enter cash received" }.padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("₱", color = Ocean, fontSize = 17.sp)
+                Text(input, Modifier.weight(1f).testTag("checkoutAmount"), color = Ocean,
+                    textAlign = TextAlign.End, fontWeight = FontWeight.Bold,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 25.sp),
+                    maxLines = if (input.length > 12) 2 else 1)
+                if (open == null || input.isEmpty()) {
+                    Box(Modifier.padding(start = 2.dp).size(2.dp, 22.dp).background(Ocean))
                 }
             }
         }
+        DottedRule()
+        Row(Modifier.fillMaxWidth().padding(9.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            for (i in labels.indices) {
+                val active = chosen == i && parseMoney(input) == amounts[i]
+                Box(Modifier.weight(1f).heightIn(min = 48.dp).testTag(tags[i])
+                    .panel(if (active) Aqua else Paper, 10.dp, raised = false)
+                    .semantics { selected = active }
+                    .clickable(!busy, role = Role.Button) {
+                        setCash(if (active) -1 else i, if (active) "" else decimal(amounts[i]))
+                    }.padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+                    Text(labels[i], color = Ink, fontWeight = FontWeight.Bold, maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlineCash(draft: Draft, busy: Boolean, chosen: Int, onCancel: () -> Unit, onDone: (String, Int) -> Unit) {
+    var input by rememberSaveable(draft.id) { mutableStateOf(draft.cash) }
+    var replace by rememberSaveable(draft.id) { mutableStateOf(true) }
+    var selected by rememberSaveable(draft.id) { mutableIntStateOf(chosen) }
+    BackHandler(onBack = onCancel)
+    val amount = input.removeSuffix(".")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AmountBand(if (draft.lines.size == 1) "1 item · Total" else "${draft.lines.size} items · Total",
+            money(draft.total), Peach, Ink, "receiptTotal", Modifier.panel(Peach), compact = true)
+        CashEntry(input, draft.total, busy, selected, open = null) { index, value ->
+            input = value
+            selected = index
+            replace = true
+        }
+        Difference(parseMoney(amount), draft.total, framed = true, compact = true)
+        NumberKeys({ input }, 2, 15, replaceNext = { replace }) {
+            replace = false
+            selected = -1
+            input = it
+        }
+        ActionButton("Done", { onDone(amount, selected) }, Modifier.fillMaxWidth().testTag("useCash"), !busy)
     }
 }

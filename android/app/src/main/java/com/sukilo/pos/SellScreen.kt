@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val KeyShape = RoundedCornerShape(9.dp)
+private val SelectedProduct = Color(0xffffccdf)
+private val PriceLabel = Color(0xff596064)
 private val WeightOptions = listOf(250L, 500L, 750L, 1000L, 2000L)
 private val BudgetOptions = listOf(5000L, 10000L, 15000L, 20000L, 50000L)
 
@@ -50,9 +52,29 @@ fun SellScreen(register: Register, actions: Actions) {
     val draft = register.draft
     val product = register.products.find { it.id == draft.selected }
     val pending = preview(register)
-    var custom by rememberSaveable(product?.id, draft.mode) { mutableStateOf(false) }
-    if (custom && product != null) {
+    var custom by rememberSaveable(product?.id, draft.mode, draft.modeActive) { mutableStateOf(false) }
+    var discard by rememberSaveable(draft.id) { mutableStateOf(false) }
+    if (custom && product != null && draft.modeActive) {
         CustomAmount(product, draft, actions) { custom = false }
+    }
+    if (discard && draft.lines.isNotEmpty()) {
+        EditorDialog(
+            title = "Discard order?", confirm = "Discard all", cancel = "Keep order", danger = true,
+            dismiss = { discard = false },
+            accept = {
+                discard = false
+                actions.discard()
+            },
+        ) {
+            Text("Remove all items and start a new order? This cannot be undone.", color = Ink)
+            Row(
+                Modifier.fillMaxWidth().panel(Peach, 10.dp, raised = false).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("${itemCount(draft.lines.size)} · Total", Modifier.weight(1f), color = Ink)
+                Text(money(draft.total), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
+            }
+        }
     }
     Column(Modifier.fillMaxSize().background(Cream)) {
         LazyColumn(
@@ -72,14 +94,17 @@ fun SellScreen(register: Register, actions: Actions) {
                 item {
                     ProductPicker(register.products, draft.selected, actions)
                     if (product == null) {
-                        Text("Select a product to see prices.", Modifier.padding(horizontal = 16.dp), color = Muted)
+                        Text(
+                            if (draft.lines.isEmpty()) "Select a product to start." else "Select a product to add another item.",
+                            Modifier.padding(horizontal = 16.dp), color = Muted,
+                        )
                     } else {
                         QuantityPicker(product, draft, pending, actions) { custom = true }
                     }
                 }
             }
             item {
-                OrderHeader(draft.lines.size)
+                OrderHeader(draft.lines.size) { discard = true }
             }
             itemsIndexed(draft.lines, key = { _, line -> line.id }) { index, line ->
                 OrderRow(
@@ -122,33 +147,16 @@ private fun ProductPicker(products: List<Product>, selected: Long?, actions: Act
 
 @Composable
 private fun ProductTile(product: Product, active: Boolean, modifier: Modifier, onSelect: () -> Unit) {
-    val fill by animateColorAsState(if (active) Aqua else Paper, tween(160), label = "Product fill")
+    val fill by animateColorAsState(if (active) SelectedProduct else Paper, tween(160), label = "Product fill")
     Column(
-        modifier.heightIn(min = 58.dp).panel(fill, radius = 11.dp)
-            .selectable(active, role = Role.RadioButton, onClick = onSelect)
+        modifier.heightIn(min = 62.dp).panel(fill, radius = 11.dp)
+            .selectable(active, role = Role.Button, onClick = onSelect)
             .testTag("product-${product.id}")
             .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                product.name, Modifier.weight(1f), color = Ink,
-                fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp,
-            )
-            if (active) {
-                Canvas(Modifier.size(16.dp).border(1.4.dp, Ink, CircleShape)) {
-                    val unit = size.width / 18f
-                    drawPath(
-                        Path().apply {
-                            moveTo(5 * unit, 9 * unit)
-                            lineTo(8 * unit, 12 * unit)
-                            lineTo(13 * unit, 6 * unit)
-                        }, color = Ink, style = Stroke(1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                    )
-                }
-            }
-        }
-        Text("${money(product.rate)} / kg", color = Ink, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(product.name, color = Ink, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp)
+        Text("${money(product.rate)} / kg", color = PriceLabel, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -163,12 +171,12 @@ private fun QuantityPicker(
     Column(Modifier.padding(horizontal = 16.dp).panel()) {
         Row(Modifier.fillMaxWidth().selectableGroup().height(IntrinsicSize.Min)) {
             Mode.entries.forEach { mode ->
-                val active = draft.mode == mode
+                val active = draft.modeActive && draft.mode == mode
                 val color by animateColorAsState(if (active) Aqua else Paper, tween(150), label = "Tab fill")
                 if (mode == Mode.BUDGET) VerticalDivider(color = Outline)
                 Box(
                     Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).background(color)
-                        .selectable(active, role = Role.Tab) { if (!active) actions.mode(mode) }
+                        .selectable(active, role = Role.Tab) { actions.mode(mode) }
                         .padding(6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -178,6 +186,13 @@ private fun QuantityPicker(
             }
         }
         HorizontalDivider(color = Outline)
+        if (!draft.modeActive) {
+            Text(
+                "Choose weight or budget.", Modifier.fillMaxWidth().padding(20.dp),
+                color = Muted, textAlign = TextAlign.Center, fontSize = 14.sp,
+            )
+            return@Column
+        }
         Crossfade(targetState = draft.mode, animationSpec = tween(150), label = "Pricing mode") { mode ->
             val byWeight = mode == Mode.WEIGHT
             val presets = if (byWeight) WeightOptions else BudgetOptions
@@ -195,7 +210,7 @@ private fun QuantityPicker(
                             AmountKey(
                                 title = if (byWeight) weight(value) else money(value),
                                 detail = if (byWeight) quote?.let { money(it.amount) } else null,
-                                active = mode == draft.mode && value in draft.taps,
+                                active = mode == draft.mode && !draft.custom && draft.taps.singleOrNull() == value,
                                 enabled = quote != null && mode == draft.mode,
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 onClick = { actions.enter(value) },
@@ -204,9 +219,13 @@ private fun QuantityPicker(
                         if (row.size == 2) {
                             AmountKey(
                                 if (byWeight) "Custom kg" else "Custom ₱", null,
-                                active = mode == draft.mode && draft.taps.any { it !in presets },
+                                active = mode == draft.mode && draft.custom,
                                 enabled = mode == draft.mode, custom = true,
-                                modifier = Modifier.weight(1f).fillMaxHeight(), onClick = openCustom,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                onClick = {
+                                    if (draft.custom) actions.enter(draft.taps.sum(), replace = true)
+                                    else openCustom()
+                                },
                             )
                         }
                     }
@@ -232,8 +251,8 @@ private fun AmountKey(
     )
     val large = LocalDensity.current.fontScale > 1.15f
     Column(
-        modifier.heightIn(min = 48.dp).clip(KeyShape).background(background)
-            .border(if (active) 2.dp else 1.dp, Outline, KeyShape)
+        modifier.heightIn(min = 51.dp).clip(KeyShape).background(background)
+            .border(1.dp, Outline, KeyShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { selected = active }
             .padding(horizontal = 3.dp, vertical = 3.dp),
@@ -241,13 +260,13 @@ private fun AmountKey(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            title, fontSize = if (custom) 14.sp else if (large) 15.sp else 16.sp,
+            title, fontSize = if (custom) 14.sp else if (large) 15.sp else 17.sp,
             lineHeight = 20.sp, color = if (enabled) Ink else Muted,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
         )
         if (detail != null) {
-            Text(detail, fontSize = 13.sp, lineHeight = 17.sp, color = Ink, textAlign = TextAlign.Center)
+            Text(detail, fontSize = 13.sp, lineHeight = 17.sp, color = PriceLabel, textAlign = TextAlign.Center)
         }
     }
 }
@@ -269,26 +288,6 @@ private fun PendingItem(draft: Draft, pending: Line?, actions: Actions) {
             Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             color = Ink, fontSize = 14.sp, lineHeight = 19.sp,
         )
-        if (draft.taps.isNotEmpty()) {
-            IconButton(
-                onClick = actions::undo,
-                modifier = Modifier.semantics { contentDescription = "Undo last selection" },
-            ) {
-                Canvas(Modifier.size(22.dp)) {
-                    val unit = size.width / 24
-                    drawPath(
-                        Path().apply {
-                            moveTo(9 * unit, 5 * unit)
-                            lineTo(3 * unit, 11 * unit)
-                            lineTo(9 * unit, 17 * unit)
-                            moveTo(3 * unit, 11 * unit)
-                            lineTo(13 * unit, 11 * unit)
-                            quadraticTo(21 * unit, 11 * unit, 21 * unit, 19 * unit)
-                        }, color = Ink, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                    )
-                }
-            }
-        }
         ActionButton(
             "OK", actions::confirm, modifier = Modifier.width(85.dp),
             enabled = pending != null,
@@ -298,50 +297,26 @@ private fun PendingItem(draft: Draft, pending: Line?, actions: Actions) {
 
 @Composable
 private fun CustomAmount(product: Product, draft: Draft, actions: Actions, dismiss: () -> Unit) {
-    var input by rememberSaveable { mutableStateOf("") }
     val byWeight = draft.mode == Mode.WEIGHT
-    val parsed = if (byWeight) parseKilograms(input) else parseMoney(input)
-    val line = parsed?.let { price(product, draft.mode, it) }
-    val error = when {
-        input.isEmpty() || line != null -> null
-        !byWeight -> "Enter a peso amount with up to two decimals for 1 to 99,999 g."
-        input.trim().substringAfter('.', "").length > 3 -> "Enter up to 3 decimal places."
-        parsed == null -> "Enter 0.001 to 99.999 kg."
-        else -> "Choose a weight worth at least ₱0.01."
-    }
-    EditorDialog(
+    fun parse(input: String) = if (byWeight) parseKilograms(input) else parseMoney(input)
+    NumericDialog(
         title = if (byWeight) "Custom weight" else "Custom budget",
-        confirm = if (byWeight) "Use weight" else "Use budget",
-        dismiss = dismiss, enabled = line != null,
-        accept = {
-            if (parsed != null && line != null) {
-                actions.enter(parsed, replace = true)
-                dismiss()
+        initial = "", unit = if (byWeight) "kg" else "₱",
+        decimals = if (byWeight) 3 else 2, maxWhole = if (byWeight) 2 else 7,
+        submit = if (byWeight) "Use weight" else "Use budget",
+        preview = { input ->
+            parse(input)?.let { price(product, draft.mode, it) }?.let { line ->
+                if (byWeight) "Item price · ${money(line.amount)}"
+                else "Estimated weight · ${line.quantity()}"
             }
         },
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(product.name, Modifier.weight(1f), fontSize = 16.sp, color = Ink)
-            Text("${money(product.rate)} / kg", fontSize = 14.sp, color = Ink)
-        }
-        EditorField(
-            if (byWeight) "Weight" else "Amount", "customAmount", input, { input = it },
-            unit = if (byWeight) "kg" else "₱", error = error,
-        )
-        if (line != null) {
-            Row(
-                Modifier.fillMaxWidth().panel(if (byWeight) Peach else Lilac, 10.dp, raised = false)
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(if (byWeight) "Item price" else "Estimated weight", Modifier.weight(1f), fontSize = 14.sp)
-                Text(if (byWeight) money(line.amount) else line.quantity(), fontSize = 20.sp)
-            }
-        }
-        Text(if (draft.taps.isEmpty()) "Tap OK in Sell to add the item."
-            else "This replaces the pending amount. Tap OK in Sell to add it.",
-            color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
-    }
+        onDismiss = dismiss,
+        context = "${product.name} · ${money(product.rate)} per kg",
+        onSubmit = { input ->
+            parse(input)?.let { actions.enter(it, replace = true) }
+            dismiss()
+        },
+    )
 }
 
 // Paint a single outline while still composing just the visible rows of a long order.
@@ -354,15 +329,28 @@ private fun Modifier.orderPanel(first: Boolean = false, last: Boolean = false): 
         .background(Paper, shape).padding(horizontal = 12.dp)
 }
 
+private fun itemCount(count: Int) = if (count == 1) "1 item" else "$count items"
+
 @Composable
-private fun OrderHeader(count: Int) {
+private fun OrderHeader(count: Int, onDiscard: () -> Unit) {
     Column(Modifier.padding(top = 14.dp).orderPanel(first = true, last = count == 0)) {
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("CURRENT ORDER", Modifier.weight(1f), fontFamily = Mono, fontSize = 12.sp, color = Ink)
-            Text(if (count == 1) "1 item" else "$count items", fontSize = 13.sp, color = Ink)
+            Text(itemCount(count), fontSize = 13.sp, color = Ink)
+            if (count > 0) {
+                Box(
+                    Modifier.size(48.dp).panel(Rose, 10.dp, raised = false)
+                        .clickable(role = Role.Button, onClick = onDiscard)
+                        .testTag("discardOrder").semantics { contentDescription = "Discard order" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BinIcon()
+                }
+            }
         }
         if (count == 0) {
             DashedRule()
@@ -421,31 +409,78 @@ private fun CheckoutBar(draft: Draft, actions: Actions) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(Modifier.weight(1.35f).panel(Peach, 11.dp).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("TOTAL", fontFamily = Mono, fontSize = 12.sp, lineHeight = 16.sp, color = Ink, letterSpacing = 1.sp)
-            AnimatedContent(
-                targetState = draft.total,
-                transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    (fadeIn(tween(165)) + slideInVertically(tween(165)) { direction * it / 3 })
-                        .togetherWith(fadeOut(tween(100)) + slideOutVertically(tween(100)) { -direction * it / 3 })
-                },
-                label = "Order total",
-            ) { amount ->
-                val amountText = money(amount)
-                val size = when {
-                    amountText.length > 10 -> 16.sp
-                    amountText.length > 7 -> 20.sp
-                    else -> 27.sp
+        val stacked = LocalDensity.current.fontScale > 1.15f || money(draft.total).length > 7
+        Row(
+            Modifier.weight(1f).heightIn(min = 66.dp).panel(Peach, 11.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!stacked) Text("Total", Modifier.weight(1f), fontSize = 17.sp, color = Ink)
+            Column {
+                if (stacked) Text("Total", fontSize = 14.sp, lineHeight = 18.sp, color = Ink)
+                AnimatedContent(
+                    targetState = draft.total,
+                    transitionSpec = {
+                        val direction = if (targetState > initialState) 1 else -1
+                        (fadeIn(tween(165)) + slideInVertically(tween(165)) { direction * it / 3 })
+                            .togetherWith(fadeOut(tween(100)) + slideOutVertically(tween(100)) { -direction * it / 3 })
+                    },
+                    label = "Order total",
+                ) { amount ->
+                    val amountText = money(amount)
+                    val size = when {
+                        amountText.length > 10 -> 16.sp
+                        amountText.length > 7 -> 20.sp
+                        amountText.length > 5 -> 24.sp
+                        else -> 30.sp
+                    }
+                    Text(amountText, Modifier.testTag("order-total"), fontWeight = FontWeight.Bold,
+                        color = Ink, fontSize = size, lineHeight = 34.sp)
                 }
-                Text(amountText, Modifier.testTag("order-total"), fontWeight = FontWeight.Bold,
-                    color = Ink, fontSize = size, lineHeight = 31.sp)
             }
         }
-        ActionButton(
-            "Checkout", onClick = { actions.go(Page.RECEIPT) },
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            enabled = draft.lines.isNotEmpty() && draft.taps.isEmpty(),
-        )
+        val enabled = draft.lines.isNotEmpty() && draft.taps.isEmpty()
+        val fill by animateColorAsState(if (enabled) Sky else Color(0xfff1f2f2), tween(150), label = "Checkout fill")
+        Box(
+            Modifier.width(84.dp).fillMaxHeight().panel(fill, 11.dp, raised = enabled)
+                .clickable(enabled = enabled, role = Role.Button) { actions.go(Page.RECEIPT) }
+                .testTag("checkout").semantics { contentDescription = "Checkout" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(32.dp)) {
+                val u = size.width / 24f
+                drawPath(Path().apply {
+                    moveTo(3*u, 12*u)
+                    lineTo(21*u, 12*u)
+                    moveTo(14*u, 5*u)
+                    lineTo(21*u, 12*u)
+                    lineTo(14*u, 19*u)
+                }, if (enabled) Ink else Muted, style = Stroke(2*u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BinIcon() {
+    Canvas(Modifier.size(22.dp)) {
+        val u = size.width / 24f
+        val stroke = Stroke(1.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(Path().apply {
+            moveTo(3*u, 6*u)
+            lineTo(21*u, 6*u)
+            moveTo(9*u, 6*u)
+            lineTo(9*u, 3*u)
+            lineTo(15*u, 3*u)
+            lineTo(15*u, 6*u)
+            moveTo(5*u, 6*u)
+            lineTo(6*u, 21*u)
+            lineTo(18*u, 21*u)
+            lineTo(19*u, 6*u)
+            moveTo(10*u, 10*u)
+            lineTo(10*u, 17*u)
+            moveTo(14*u, 10*u)
+            lineTo(14*u, 17*u)
+        }, Berry, style = stroke)
     }
 }
